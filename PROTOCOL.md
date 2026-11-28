@@ -77,7 +77,7 @@ before it subscribes to EVENT.
 | Value | Command |
 |---|---|
 | 0x01 | FIND — buzz 2 long so the bracelet can be found |
-| 0x02 | CANCEL — cancel a running fall countdown (same as a button press) |
+| 0x02 | CANCEL — cancel a running fall countdown (same as a double tap on the button) |
 | 0x03 | STREAM_ON — start raw accelerometer notifications |
 | 0x04 | STREAM_OFF |
 | 0x05 | TEST — queue a TEST event (exercises the full alert path) |

@@ -13,7 +13,7 @@ app unchanged.
 | `fall_bracelet_oled.ino` | The main sketch plus display updates |
 | `display.h/.cpp` | Draws the header (BLE link, time, battery or "USB") and the body: scrolling acceleration graph while monitoring, the countdown after a fall, or alert delivery status. Optional: the bracelet runs without the panel |
 | `config.h` | Same as the main sketch plus an `OLED` section (`OLED_ADDR` 0x3C, refresh rate, graph scale) |
-| `battery`, `ble_link`, `ble_protocol`, `button`, `detector`, `motor`, `sensor`, `storage` `.h/.cpp` | Identical copies of the main sketch's files |
+| `battery`, `ble_link`, `ble_protocol`, `button`, `detector`, `motor`, `sensor`, `storage` `.h/.cpp` | Identical copies of the main sketch's files(button gestures as described in the main sketch's README: double tap cancels the countdown) |
 
 ## Dependencies
 

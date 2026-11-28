@@ -45,7 +45,6 @@ uint8_t battPct = 0;
 float countdownPeak = 0;
 uint32_t countdownEnd = 0;
 uint8_t lastCountdownShown = 0;
-bool pressConsumed = false;  // the press that cancelled a countdown shouldn't also do something else
 bool statusDirty = true;
 
 uint32_t lastFifoRead = 0, lastMotion = 0, lastStatus = 0, lastBattCheck = 0;
@@ -183,22 +182,15 @@ void updateCountdown(uint32_t now) {
 
 void handleButton(uint32_t now) {
   ButtonEvent e = button::update(now);
-  if (e == ButtonEvent::None) return;
-  if (e == ButtonEvent::Down) {
-    pressConsumed = false;
-    if (state == DevState::Countdown) {
-      cancelCountdown(now);
-      pressConsumed = true;
-    }
-    return;
-  }
-  if (pressConsumed) return;
-
   switch (e) {
+    case ButtonEvent::DoubleTap:
+      if (state == DevState::Countdown) cancelCountdown(now);
+      break;
     case ButtonEvent::Short:
       motor::status(batteryQuarters());
       break;
     case ButtonEvent::SosTick:
+    case ButtonEvent::OffTick:
       motor::play(Pattern::Tick);
       break;
     case ButtonEvent::Sos:

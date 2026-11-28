@@ -72,10 +72,11 @@
 
 // ---- Wearer interaction --------------------------------------------------------------------
 #define COUNTDOWN_S_DEFAULT   20    // (setup)
-#define SHORT_PRESS_MAX_MS    1000
+#define SHORT_PRESS_MAX_MS    300   // a press shorter than this is a tap
+#define DOUBLE_TAP_GAP_MS     400   // max release-to-press gap between the two taps of a double tap
 #define SOS_HOLD_MS           2000
 #define SOS_HOLD_MAX_MS       4000
-#define OFF_HOLD_MS           5000
+#define OFF_HOLD_MS           3000  // tap, then hold the second press this long: soft off
 #define ON_HOLD_MS            3000
 #define DEBOUNCE_MS           30
 
