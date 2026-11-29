@@ -14,6 +14,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.fallbracelet.INDONESIAN
 import com.fallbracelet.R
 import com.fallbracelet.ble.BraceletEvent
 import com.fallbracelet.ble.EventType
@@ -23,15 +24,14 @@ import com.fallbracelet.caregiver.RemoteEvent
 import com.fallbracelet.ui.MainActivity
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /** Turns bracelet events into notifications on this phone. Caregivers are reached through the relay. */
 class AlertDispatcher(private val context: Context) {
 
     fun createChannels() {
         val nm = context.getSystemService(NotificationManager::class.java)
-        val alarm = NotificationChannel(CH_ALARM, "Fall and SOS alarms", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "A fall nobody cancelled, or an SOS press"
+        val alarm = NotificationChannel(CH_ALARM, "Alarm jatuh dan SOS", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Kejadian jatuh yang tidak dibatalkan, atau tombol SOS ditekan"
             setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
@@ -40,39 +40,39 @@ class AlertDispatcher(private val context: Context) {
             vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
             setBypassDnd(true)
         }
-        val info = NotificationChannel(CH_INFO, "Bracelet updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Battery, switched off, check-ins and connection warnings"
+        val info = NotificationChannel(CH_INFO, "Kabar gelang", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Baterai, gelang dimatikan, laporan harian, dan peringatan koneksi"
         }
-        val service = NotificationChannel(CH_SERVICE, "Connection", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Shown while the app keeps the bracelet connected"
+        val service = NotificationChannel(CH_SERVICE, "Koneksi", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "Ditampilkan selama aplikasi menjaga gelang tetap terhubung"
         }
         nm.createNotificationChannels(listOf(alarm, info, service))
     }
 
     /** The alert text, in the spec's wording. */
     fun message(e: BraceletEvent, occurredAt: Long, wearer: String, countdownS: Int): String {
-        val who = if (wearer.isBlank()) "Bracelet" else "$wearer's bracelet"
-        val whenText = SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(occurredAt))
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(occurredAt))
+        val who = if (wearer.isBlank()) "Gelang" else "Gelang $wearer"
+        val whenText = SimpleDateFormat("d MMM HH:mm", INDONESIAN).format(Date(occurredAt))
+        val time = SimpleDateFormat("HH:mm", INDONESIAN).format(Date(occurredAt))
         return when (e.type) {
-            EventType.FALL -> "FALL detected — $who — $whenText — no response to the ${countdownS} s check — " +
-                "battery ${e.batteryPct}% — impact ${"%.1f".format(e.impactG)} g"
-            EventType.SOS -> "SOS pressed — $who — $whenText — battery ${e.batteryPct}%"
-            EventType.LOW_BATTERY -> "Battery ${e.batteryPct}% — please charge — $who"
-            EventType.OFF -> "$who switched off at $time — not monitoring"
-            EventType.CHECKIN -> "OK — monitoring — battery ${e.batteryPct}% — " +
-                "${e.alarms24h} alarms, ${e.cancelled24h} cancelled in 24h — $who"
-            EventType.CANCELLED -> "Fall alarm cancelled by the wearer at $time — impact ${"%.1f".format(e.impactG)} g"
-            EventType.ON -> "$who switched on at $time"
-            EventType.TEST -> "TEST alert — $who — $whenText — battery ${e.batteryPct}%"
-            EventType.UNKNOWN -> "Unknown event from $who at $whenText"
+            EventType.FALL -> "JATUH terdeteksi — $who — $whenText — tidak ada respons selama ${countdownS} detik — " +
+                "baterai ${e.batteryPct}% — benturan ${"%.1f".format(e.impactG)} g"
+            EventType.SOS -> "SOS ditekan — $who — $whenText — baterai ${e.batteryPct}%"
+            EventType.LOW_BATTERY -> "Baterai ${e.batteryPct}% — mohon isi daya — $who"
+            EventType.OFF -> "$who dimatikan pukul $time — tidak memantau"
+            EventType.CHECKIN -> "OK — memantau — baterai ${e.batteryPct}% — " +
+                "${e.alarms24h} alarm, ${e.cancelled24h} dibatalkan dalam 24 jam — $who"
+            EventType.CANCELLED -> "Alarm jatuh dibatalkan oleh pemakai pukul $time — benturan ${"%.1f".format(e.impactG)} g"
+            EventType.ON -> "$who dinyalakan pukul $time"
+            EventType.TEST -> "Peringatan UJI — $who — $whenText — baterai ${e.batteryPct}%"
+            EventType.UNKNOWN -> "Kejadian tidak dikenal dari $who pada $whenText"
         }
     }
 
     fun notify(type: EventType, text: String, id: Int) {
         val alarm = type.isAlarm
         val title = when (type) {
-            EventType.FALL -> "Fall detected"
+            EventType.FALL -> "Jatuh terdeteksi"
             EventType.SOS -> "SOS"
             else -> type.label
         }
@@ -93,8 +93,8 @@ class AlertDispatcher(private val context: Context) {
     fun notifyOffline(minutes: Int) {
         val n = NotificationCompat.Builder(context, CH_INFO)
             .setSmallIcon(R.drawable.ic_stat_bracelet)
-            .setContentTitle("Bracelet not connected")
-            .setContentText("No contact for $minutes min. It may be off, flat or out of range.")
+            .setContentTitle("Gelang tidak terhubung")
+            .setContentText("Tidak ada kontak selama $minutes menit. Gelang mungkin mati, baterai habis, atau di luar jangkauan.")
             .setContentIntent(openApp(OFFLINE_ID))
             .setAutoCancel(true)
             .build()
@@ -107,8 +107,8 @@ class AlertDispatcher(private val context: Context) {
 
     /** FALL or SOS from a wearer: full-screen, rings until acknowledged (APP-15). */
     fun caregiverAlarm(e: RemoteEvent, wearer: String, escalated: Boolean) {
-        val title = (if (e.type == EventType.FALL) "Fall detected" else "SOS") + " — ${wearer.ifBlank { "Wearer" }}"
-        val text = (if (escalated) "Still not acknowledged. " else "") + e.message
+        val title = (if (e.type == EventType.FALL) "Jatuh terdeteksi" else "SOS") + " — ${wearer.ifBlank { "Pemakai" }}"
+        val text = (if (escalated) "Masih belum dikonfirmasi. " else "") + e.message
         val open = alarmScreen(e, wearer)
         val n = NotificationCompat.Builder(context, CH_ALARM)
             .setSmallIcon(R.drawable.ic_stat_bracelet)
@@ -120,7 +120,7 @@ class AlertDispatcher(private val context: Context) {
             .setFullScreenIntent(open, true)
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(0, "Acknowledge", ackIntent(e.id))
+            .addAction(0, "Konfirmasi", ackIntent(e.id))
             .build()
         n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // keep ringing until acknowledged
         post(alarmId(e.id), n)
@@ -132,12 +132,12 @@ class AlertDispatcher(private val context: Context) {
     fun caregiverTest(e: RemoteEvent, wearer: String) {
         val n = NotificationCompat.Builder(context, CH_ALARM)
             .setSmallIcon(R.drawable.ic_stat_bracelet)
-            .setContentTitle("TEST alert — ${wearer.ifBlank { "Wearer" }}")
-            .setContentText("This is a test. ${e.message}")
+            .setContentTitle("Peringatan UJI — ${wearer.ifBlank { "Pemakai" }}")
+            .setContentText("Ini hanya uji coba. ${e.message}")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openApp(alarmId(e.id)))
             .setAutoCancel(true)
-            .addAction(0, "Acknowledge", ackIntent(e.id))
+            .addAction(0, "Konfirmasi", ackIntent(e.id))
             .build()
         post(alarmId(e.id), n)
     }
@@ -146,7 +146,7 @@ class AlertDispatcher(private val context: Context) {
     fun caregiverInfo(e: RemoteEvent, wearer: String) {
         val n = NotificationCompat.Builder(context, CH_INFO)
             .setSmallIcon(R.drawable.ic_stat_bracelet)
-            .setContentTitle("${e.type.label} — ${wearer.ifBlank { "Wearer" }}")
+            .setContentTitle("${e.type.label} — ${wearer.ifBlank { "Pemakai" }}")
             .setContentText(e.message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(e.message))
             .setContentIntent(openApp(INFO_BASE + (e.id % 100_000).toInt()))
@@ -160,8 +160,8 @@ class AlertDispatcher(private val context: Context) {
     fun notifyWearerOffline(wearerId: Long, name: String) {
         val n = NotificationCompat.Builder(context, CH_INFO)
             .setSmallIcon(R.drawable.ic_stat_bracelet)
-            .setContentTitle("${name.ifBlank { "Wearer" }}'s phone is offline")
-            .setContentText("No contact for 15 min. Alerts can't get through until it's back.")
+            .setContentTitle("Ponsel ${name.ifBlank { "pemakai" }} offline")
+            .setContentText("Tidak ada kontak selama 15 menit. Peringatan tidak bisa terkirim sampai ponsel kembali online.")
             .setContentIntent(openApp(OFFLINE_BASE + wearerId.toInt()))
             .setAutoCancel(true)
             .build()

@@ -58,13 +58,13 @@ fun LiveScreen(vm: AppViewModel) {
     var label by rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        ScreenTitle("Live data", "Signal vector magnitude, 100 Hz, last 3 s.")
+        ScreenTitle("Data langsung", "Magnitudo vektor sinyal, 100 Hz, 3 detik terakhir.")
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Stream accelerometer", style = MaterialTheme.typography.titleMedium)
-                        Text("Uses more battery — turn off after testing.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Alirkan akselerometer", style = MaterialTheme.typography.titleMedium)
+                        Text("Lebih boros baterai — matikan setelah pengujian.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(
                         checked = streaming,
@@ -77,23 +77,23 @@ fun LiveScreen(vm: AppViewModel) {
                 SvmChart(svm)
                 Spacer(Modifier.height(8.dp))
                 Row {
-                    Text("now ", color = AppTheme.extra.muted)
+                    Text("sekarang ", color = AppTheme.extra.muted)
                     Text(svm.lastOrNull()?.let { "%.2f g".format(it) } ?: "—", fontFamily = Mono)
                     Spacer(Modifier.weight(1f))
-                    Text("peak ", color = AppTheme.extra.muted)
+                    Text("puncak ", color = AppTheme.extra.muted)
                     Text(svm.maxOrNull()?.let { "%.2f g".format(it) } ?: "—", fontFamily = Mono)
                 }
                 Text(
-                    "Lines: free fall 0.5 g · impact 2.5 g · impact without free fall 3.5 g",
+                    "Garis: jatuh bebas 0.5 g · benturan 2.5 g · benturan tanpa jatuh bebas 3.5 g",
                     color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
                 )
             }
 
             Card {
-                SectionLabel("Record a trial")
+                SectionLabel("Rekam percobaan")
                 OutlinedTextField(
                     value = label, onValueChange = { label = it },
-                    label = { Text("Label, e.g. fall_forward_left") },
+                    label = { Text("Label, mis. jatuh_depan_kiri") },
                     singleLine = true, enabled = recording == null,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -103,18 +103,18 @@ fun LiveScreen(vm: AppViewModel) {
                         onClick = { if (!streaming) vm.setStreaming(true); vm.startRecording(label) },
                         enabled = link == LinkState.CONNECTED,
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Start recording") }
+                    ) { Text("Mulai merekam") }
                 } else {
                     Button(
                         onClick = vm::stopRecording,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Tokens.Wrong),
-                    ) { Text("Stop · ${recording!!.name}") }
+                    ) { Text("Berhenti · ${recording!!.name}") }
                 }
             }
 
             if (recordings.isNotEmpty()) Card {
-                SectionLabel("Recordings")
+                SectionLabel("Rekaman")
                 recordings.forEach { f -> RecordingRow(f, onDelete = { vm.deleteRecording(f) }) }
             }
             Spacer(Modifier.height(16.dp))
@@ -159,7 +159,7 @@ private fun RecordingRow(f: File, onDelete: () -> Unit) {
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(Intent.createChooser(send, f.name))
-        }) { Icon(Icons.Filled.Share, "Share", tint = Tokens.Accent) }
-        IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Delete", tint = AppTheme.extra.muted) }
+        }) { Icon(Icons.Filled.Share, "Bagikan", tint = Tokens.Accent) }
+        IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Hapus", tint = AppTheme.extra.muted) }
     }
 }

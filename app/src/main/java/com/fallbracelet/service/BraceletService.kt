@@ -26,7 +26,7 @@ class BraceletService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         try {
             ServiceCompat.startForeground(
-                this, AlertDispatcher.SERVICE_ID, notification("Connecting…"),
+                this, AlertDispatcher.SERVICE_ID, notification("Menghubungkan…"),
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0,
             )
         } catch (e: Exception) {
@@ -41,9 +41,9 @@ class BraceletService : LifecycleService() {
             lifecycleScope.launch {
                 combine(c.link, c.status) { link, status ->
                     when {
-                        link == LinkState.CONNECTED && status != null -> "${status.state.label} · battery ${status.batteryPct}%"
-                        link == LinkState.CONNECTED -> "Connected"
-                        else -> "Looking for the bracelet…"
+                        link == LinkState.CONNECTED && status != null -> "${status.state.label} · baterai ${status.batteryPct}%"
+                        link == LinkState.CONNECTED -> "Terhubung"
+                        else -> "Mencari gelang…"
                     }
                 }.collect { text ->
                     @Suppress("MissingPermission")
@@ -64,7 +64,7 @@ class BraceletService : LifecycleService() {
 
     private fun notification(text: String) = NotificationCompat.Builder(this, AlertDispatcher.CH_SERVICE)
         .setSmallIcon(R.drawable.ic_stat_bracelet)
-        .setContentTitle("Fall bracelet")
+        .setContentTitle("Gelang deteksi jatuh")
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)

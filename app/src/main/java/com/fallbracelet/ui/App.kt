@@ -47,10 +47,10 @@ import com.fallbracelet.ui.theme.Mono
 import com.fallbracelet.ui.theme.Tokens
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    Home("Home", Icons.Filled.Home),
-    Events("Events", Icons.AutoMirrored.Filled.List),
-    Live("Live", Icons.Filled.PlayArrow),
-    Settings("Settings", Icons.Filled.Settings),
+    Home("Beranda", Icons.Filled.Home),
+    Events("Kejadian", Icons.AutoMirrored.Filled.List),
+    Live("Langsung", Icons.Filled.PlayArrow),
+    Settings("Pengaturan", Icons.Filled.Settings),
 }
 
 @Composable
@@ -117,7 +117,7 @@ private fun PairScreen(vm: AppViewModel, enableBluetooth: () -> Unit) {
     }
     Scaffold(containerColor = Tokens.Bg) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            ScreenTitle("Pair a bracelet", "Switch the bracelet on (hold the button 3 s) and keep it near the phone.")
+            ScreenTitle("Pasangkan gelang", "Nyalakan gelang (tahan tombol 3 detik) dan dekatkan ke ponsel.")
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -126,27 +126,27 @@ private fun PairScreen(vm: AppViewModel, enableBluetooth: () -> Unit) {
                 if (error != null) item {
                     Card(background = Tokens.WrongBg, border = Tokens.Wrong) {
                         Text(error!!, color = Tokens.Wrong)
-                        Text("Turn Bluetooth on and allow the Nearby devices permission.", color = AppTheme.extra.muted)
+                        Text("Nyalakan Bluetooth dan izinkan akses Perangkat di sekitar.", color = AppTheme.extra.muted)
                         Spacer(Modifier.size(12.dp))
-                        Button(onClick = enableBluetooth) { Text("Turn on Bluetooth") }
+                        Button(onClick = enableBluetooth) { Text("Nyalakan Bluetooth") }
                     }
                 }
                 if (found.isEmpty() && error == null) item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Tokens.Accent)
                         Spacer(Modifier.size(12.dp))
-                        Text("Searching…", color = AppTheme.extra.muted)
+                        Text("Mencari…", color = AppTheme.extra.muted)
                     }
                 }
                 items(found, key = { it.address }) { d -> DeviceRow(d) { vm.pair(d) } }
             }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = vm::startScan, modifier = Modifier.fillMaxWidth()) {
-                    Text("Search again")
+                    Text("Cari lagi")
                 }
                 // Nothing is paired yet, so there's nothing to confirm before switching.
                 TextButton(onClick = { vm.setMode(AppMode.CAREGIVER) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Use this phone as a caregiver instead")
+                    Text("Gunakan ponsel ini sebagai pendamping")
                 }
             }
         }
@@ -163,7 +163,7 @@ private fun DeviceRow(d: FoundDevice, onClick: () -> Unit) {
             }
             Text("${d.rssi} dBm", color = AppTheme.extra.muted, fontFamily = Mono)
             Spacer(Modifier.size(12.dp))
-            Button(onClick = onClick) { Text("Pair") }
+            Button(onClick = onClick) { Text("Pasangkan") }
         }
     }
 }

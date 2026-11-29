@@ -23,14 +23,14 @@ class WearerRelay(
 
     private fun client(): RelayClient {
         val s = current()
-        return RelayClient(s.relayUrl, s.wearerToken ?: throw RelayException(401, "not registered with the relay"))
+        return RelayClient(s.relayUrl, s.wearerToken ?: throw RelayException(401, "belum terdaftar di relay"))
     }
 
     /** Registers this phone as a wearer the first time a relay address is set. */
     suspend fun ensureRegistered() {
         val s = current()
         if (s.relayUrl.isBlank() || s.wearerToken != null) return
-        val r = RelayClient(s.relayUrl, null).post("/v1/wearers", JSONObject().put("name", s.wearerName.ifBlank { "Wearer" }))
+        val r = RelayClient(s.relayUrl, null).post("/v1/wearers", JSONObject().put("name", s.wearerName.ifBlank { "Pemakai" }))
         settings.setWearerToken(r.getString("token"))
     }
 

@@ -59,7 +59,7 @@ class CaregiverService : LifecycleService() {
         val requested = intent != null // null: the system restarted us, nobody called start()
         try {
             ServiceCompat.startForeground(
-                this, AlertDispatcher.CAREGIVER_SERVICE_ID, notification("Connecting to the relay…"),
+                this, AlertDispatcher.CAREGIVER_SERVICE_ID, notification("Menghubungkan ke relay…"),
                 if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING else 0,
             )
         } catch (e: Exception) {
@@ -78,10 +78,10 @@ class CaregiverService : LifecycleService() {
             val c = caregiver
             lifecycleScope.launch {
                 combine(c.stream, c.wearers) { s, w ->
-                    val names = w.joinToString { it.name }.ifEmpty { "nobody yet" }
+                    val names = w.joinToString { it.name }.ifEmpty { "belum ada" }
                     when (s) {
-                        StreamState.LIVE -> "Watching $names"
-                        else -> "Reconnecting to the relay…"
+                        StreamState.LIVE -> "Memantau $names"
+                        else -> "Menyambung ulang ke relay…"
                     }
                 }.collect { text ->
                     @Suppress("MissingPermission")
@@ -94,7 +94,7 @@ class CaregiverService : LifecycleService() {
 
     private fun notification(text: String) = NotificationCompat.Builder(this, AlertDispatcher.CH_SERVICE)
         .setSmallIcon(R.drawable.ic_stat_bracelet)
-        .setContentTitle("Fall bracelet caregiver")
+        .setContentTitle("Pendamping gelang deteksi jatuh")
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)

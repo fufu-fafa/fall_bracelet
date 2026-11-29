@@ -42,27 +42,27 @@ data class RelayHealth(val url: String, val registered: Boolean, val error: Stri
 
 fun setupProblems(context: Context, relay: RelayHealth?): List<SetupProblem> = buildList {
     if (relay != null && !context.manager.canConnect()) {
-        add(SetupProblem("Nearby devices permission is off, so the app can't reach the bracelet.", "Open app settings", ::openAppSettings))
+        add(SetupProblem("Izin Perangkat di sekitar nonaktif, jadi aplikasi tidak bisa menjangkau gelang.", "Buka pengaturan aplikasi", ::openAppSettings))
     }
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-        add(SetupProblem("Notifications are off, so alarms won't show on this phone.", "Turn on notifications", ::openNotificationSettings))
+        add(SetupProblem("Notifikasi nonaktif, jadi alarm tidak akan muncul di ponsel ini.", "Aktifkan notifikasi", ::openNotificationSettings))
     }
     val power = context.getSystemService(PowerManager::class.java)
     if (!power.isIgnoringBatteryOptimizations(context.packageName)) {
-        add(SetupProblem("Battery optimisation can stop the app in the background, so alerts can be missed.", "Allow background use", ::requestBatteryExemption))
+        add(SetupProblem("Optimasi baterai bisa menghentikan aplikasi di latar belakang, sehingga peringatan bisa terlewat.", "Izinkan berjalan di latar belakang", ::requestBatteryExemption))
     }
     if (Build.VERSION.SDK_INT >= 34 && !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) {
-        add(SetupProblem("Full-screen alarms are blocked, so a fall only shows as a notification.", "Allow full-screen alarms", ::openFullScreenSettings))
+        add(SetupProblem("Alarm layar penuh diblokir, jadi kejadian jatuh hanya muncul sebagai notifikasi.", "Izinkan alarm layar penuh", ::openFullScreenSettings))
     }
     if (!hasInternet(context)) {
-        add(SetupProblem("No internet connection, so alerts can't reach caregivers."))
+        add(SetupProblem("Tidak ada koneksi internet, jadi peringatan tidak bisa sampai ke pendamping."))
     }
     when {
         relay == null -> Unit // caregiver phone: its own status card covers the relay
-        relay.url.isBlank() -> add(SetupProblem("No relay address set in Settings, so alerts stay on this phone."))
-        relay.error != null -> add(SetupProblem("Can't reach the relay (${relay.error}). Events wait on this phone and go out when it's back."))
-        !relay.registered -> add(SetupProblem("Connecting to the relay…"))
-        relay.caregivers == 0 -> add(SetupProblem("No caregiver is linked yet, so nobody else gets alerts. Invite one in Settings."))
+        relay.url.isBlank() -> add(SetupProblem("Alamat relay belum diatur di Pengaturan, jadi peringatan hanya ada di ponsel ini."))
+        relay.error != null -> add(SetupProblem("Tidak bisa menjangkau relay (${relay.error}). Kejadian menunggu di ponsel ini dan dikirim saat relay kembali."))
+        !relay.registered -> add(SetupProblem("Menghubungkan ke relay…"))
+        relay.caregivers == 0 -> add(SetupProblem("Belum ada pendamping yang tertaut, jadi tidak ada orang lain yang menerima peringatan. Undang pendamping di Pengaturan."))
     }
 }
 
@@ -113,15 +113,15 @@ fun SetupWarnings(relay: RelayHealth?) {
     if (problems.isEmpty()) return
 
     Card(background = Tokens.WrongBg, border = Tokens.Wrong) {
-        SectionLabel("Alerts may not get through")
+        SectionLabel("Peringatan mungkin tidak terkirim")
         problems.forEachIndexed { i, p ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             Text(p.text, style = MaterialTheme.typography.bodyMedium)
             if (p.fix != null) {
-                OutlinedButton(onClick = { p.fix.invoke(context) }) { Text(p.fixLabel ?: "Fix") }
+                OutlinedButton(onClick = { p.fix.invoke(context) }) { Text(p.fixLabel ?: "Perbaiki") }
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text("These warnings clear by themselves once fixed.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+        Text("Peringatan ini hilang sendiri setelah diperbaiki.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
     }
 }

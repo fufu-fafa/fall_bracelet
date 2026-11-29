@@ -202,7 +202,7 @@ const routes = {
   /** The wearer's phone registers once and keeps the token. */
   'POST /v1/wearers': async (req) => {
     const b = await body(req);
-    const name = str(b.name) || 'Wearer';
+    const name = str(b.name) || 'Pemakai';
     const token = newToken();
     const { lastInsertRowid } = q.addWearer.run(name, sha(token), now());
     return { wearerId: Number(lastInsertRowid), token };
@@ -226,7 +226,7 @@ const routes = {
   'POST /v1/link': async (req) => {
     const b = await body(req);
     const row = q.takeInvite.get(str(b.code, 12), now());
-    if (!row) throw new HttpError(404, 'invite code not found or expired');
+    if (!row) throw new HttpError(404, 'kode undangan tidak ditemukan atau kedaluwarsa');
     let caregiver = bearer(req) && q.caregiverByToken.get(bearer(req));
     let token = null;
     if (!caregiver) {
@@ -299,7 +299,7 @@ const routes = {
   'POST /v1/events/:id/ack': (req, p) => {
     const c = caregiverAuth(req);
     const e = q.eventById.get(int(p.id));
-    if (!e || !q.isLinked.get(e.wearer_id, c.id)) throw new HttpError(404, 'event not found');
+    if (!e || !q.isLinked.get(e.wearer_id, c.id)) throw new HttpError(404, 'kejadian tidak ditemukan');
     if (q.ack.run(c.name, now(), e.id).changes) {
       fanOut(e.wearer_id, 'ack', { eventId: e.id, wearerId: e.wearer_id, by: c.name, at: now() });
     }
@@ -357,7 +357,7 @@ function isLocal(addr = '') {
 const server = http.createServer(async (req, res) => {
   if (LAN_ONLY && !isLocal(req.socket.remoteAddress)) {
     res.writeHead(403, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'this relay only accepts phones on the home network' }));
+    res.end(JSON.stringify({ error: 'relay ini hanya menerima ponsel di jaringan rumah' }));
     return;
   }
   const path = new URL(req.url, 'http://x').pathname;

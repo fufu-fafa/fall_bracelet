@@ -81,18 +81,18 @@ void drawGraph(const DisplayView& v) {
   }
 
   char buf[22];
-  snprintf(buf, sizeof(buf), "%.2fg pk %.1f", v.g, peak);
+  snprintf(buf, sizeof(buf), "%.2fg maks %.1f", v.g, peak);
   label(buf, GRAPH_TOP + 1);
   if (v.pendingEvents > 0) {
-    snprintf(buf, sizeof(buf), "%u queued", v.pendingEvents);
+    snprintf(buf, sizeof(buf), "%u antre", v.pendingEvents);
     label(buf, GRAPH_BOTTOM - 7);
   }
 }
 
 void drawMonitoring(const DisplayView& v) {
   if (!v.sensorOk) {
-    centered("NO SENSOR", BODY_Y + 4, 2);
-    centered("Falls NOT detected", BODY_Y + 28, 1);
+    centered("SENSOR!", BODY_Y + 4, 2);
+    centered("Jatuh TIDAK dideteksi", BODY_Y + 28, 1);
     return;
   }
   drawGraph(v);
@@ -101,16 +101,16 @@ void drawMonitoring(const DisplayView& v) {
 void drawCountdown(const DisplayView& v) {
   char buf[4];
   snprintf(buf, sizeof(buf), "%u", v.countdownS);
-  centered("FALL DETECTED", BODY_Y, 1);
+  centered("JATUH TERDETEKSI", BODY_Y, 1);
   centered(buf, BODY_Y + 11, 3);
-  centered("Press to cancel", BODY_Y + 37, 1);
+  centered("Tekan untuk batal", BODY_Y + 37, 1);
 }
 
 void drawAlert(const DisplayView& v) {
-  centered("ALERT", BODY_Y + 2, 2);
-  const char* detail = !v.bleConnected      ? "No phone connected"
-                       : v.deliveryFailing ? "Not delivered yet"
-                                           : "Sending to phone...";
+  centered("DARURAT", BODY_Y + 2, 2);
+  const char* detail = !v.bleConnected      ? "Ponsel tak terhubung"
+                       : v.deliveryFailing ? "Belum terkirim"
+                                           : "Mengirim ke ponsel...";
   centered(detail, BODY_Y + 28, 1);
 }
 }  // namespace
@@ -148,8 +148,8 @@ void show(const DisplayView& v) {
     case DevState::Monitoring: drawMonitoring(v); break;
     case DevState::Countdown: drawCountdown(v); break;
     case DevState::SendingAlert: drawAlert(v); break;
-    case DevState::Idle: centered("Sleeping", BODY_Y + 12, 2); break;
-    case DevState::Off: centered("Turning off", BODY_Y + 16, 1); break;
+    case DevState::Idle: centered("Tidur", BODY_Y + 12, 2); break;
+    case DevState::Off: centered("Mematikan...", BODY_Y + 16, 1); break;
   }
   oled.display();
 }

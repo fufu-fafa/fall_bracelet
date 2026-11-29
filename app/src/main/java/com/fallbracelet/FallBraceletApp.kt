@@ -8,6 +8,10 @@ import com.fallbracelet.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.util.Locale
+
+/** Everything the user sees is in Indonesian, including dates. */
+val INDONESIAN: Locale = Locale.forLanguageTag("id-ID")
 
 class FallBraceletApp : Application() {
     lateinit var manager: BraceletManager

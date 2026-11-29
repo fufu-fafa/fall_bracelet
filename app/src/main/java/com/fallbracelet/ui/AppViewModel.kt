@@ -82,7 +82,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveConfig(c: BraceletConfig) = viewModelScope.launch {
         val ok = m.connection.writeConfig(c)
         if (ok) m.settings.setWearerName(c.wearerName)
-        _saveResult.value = if (ok) "Saved to the bracelet" else "Couldn't reach the bracelet"
+        _saveResult.value = if (ok) "Tersimpan di gelang" else "Tidak bisa menjangkau gelang"
     }
 
     fun clearSaveResult() { _saveResult.value = null }
@@ -112,7 +112,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _finding.value = true
         val found = m.finder.findNow()
         _finding.value = false
-        _relayMessage.value = if (found == null) "No relay found on this WiFi. Is the Pi on the same network?" else null
+        _relayMessage.value = if (found == null) "Relay tidak ditemukan di WiFi ini. Apakah Pi ada di jaringan yang sama?" else null
         if (found != null) m.syncNow()
     }
 
@@ -126,7 +126,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun newInvite() = viewModelScope.launch {
         runCatching { m.relay.ensureRegistered(); m.relay.invite() }
             .onSuccess { _invite.value = it; _relayMessage.value = null }
-            .onFailure { _relayMessage.value = "Couldn't make an invite: ${it.message}" }
+            .onFailure { _relayMessage.value = "Gagal membuat undangan: ${it.message}" }
     }
 
     fun refreshCaregivers() = viewModelScope.launch {
@@ -135,7 +135,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun removeCaregiver(id: Long) = viewModelScope.launch {
-        runCatching { m.relay.removeCaregiver(id) }.onFailure { _relayMessage.value = "Couldn't remove: ${it.message}" }
+        runCatching { m.relay.removeCaregiver(id) }.onFailure { _relayMessage.value = "Gagal menghapus: ${it.message}" }
         refreshCaregivers()
         m.syncNow()
     }
@@ -150,9 +150,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val linkResult: StateFlow<String?> = _linkResult.asStateFlow()
 
     fun link(url: String, code: String, name: String) = viewModelScope.launch {
-        _linkResult.value = cg.link(url, code, name).fold({ "Linked to $it" }, {
-            if ((it as? RelayException)?.status == 404) "That code is wrong or has expired. Ask for a new one."
-            else "Couldn't link: ${it.message}"
+        _linkResult.value = cg.link(url, code, name).fold({ "Tertaut ke $it" }, {
+            if ((it as? RelayException)?.status == 404) "Kode salah atau sudah kedaluwarsa. Minta kode baru."
+            else "Gagal menautkan: ${it.message}"
         })
     }
 

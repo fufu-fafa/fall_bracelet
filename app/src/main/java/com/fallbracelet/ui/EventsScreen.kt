@@ -1,6 +1,5 @@
 package com.fallbracelet.ui
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,7 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
-import java.util.Locale
+import com.fallbracelet.INDONESIAN
 
 @Composable
 fun EventsScreen(vm: AppViewModel) {
@@ -36,14 +35,14 @@ fun EventsScreen(vm: AppViewModel) {
         if (list.firstVisibleItemIndex <= 1) list.animateScrollToItem(0)
     }
     Column {
-        ScreenTitle("Events", "Everything the bracelet reported, newest first.")
+        ScreenTitle("Kejadian", "Semua yang dilaporkan gelang, terbaru di atas.")
         LazyColumn(
             state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (events.isEmpty()) item {
-                Card { Text("No events yet. Use “Send test alert” on Home to try the path end to end.", color = AppTheme.extra.muted) }
+                Card { Text("Belum ada kejadian. Tekan “Kirim peringatan uji” di Beranda untuk mencoba alurnya dari awal sampai akhir.", color = AppTheme.extra.muted) }
             }
             items(events, key = { it.id }) { e -> Card { EventLine(e, full = true) } }
         }
@@ -63,7 +62,7 @@ fun EventLine(e: EventEntity, full: Boolean = false) {
             Pill(type.label, fg, bg)
             Spacer(Modifier.size(10.dp))
             Text(
-                SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(e.occurredAt)),
+                SimpleDateFormat("d MMM HH:mm", INDONESIAN).format(Date(e.occurredAt)),
                 color = AppTheme.extra.muted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -71,15 +70,25 @@ fun EventLine(e: EventEntity, full: Boolean = false) {
         Spacer(Modifier.size(4.dp))
         Text(e.message, style = MaterialTheme.typography.bodyMedium)
         if (e.ackedBy != null) {
-            Text("Seen by ${e.ackedBy} ${e.ackedAt?.let { relativeTime(it) } ?: ""}", color = Tokens.Correct, style = MaterialTheme.typography.bodySmall)
+            Text("Dilihat oleh ${e.ackedBy} ${e.ackedAt?.let { relativeTime(it) } ?: ""}", color = Tokens.Correct, style = MaterialTheme.typography.bodySmall)
         }
         if (full) {
             if (e.receivedAt - e.occurredAt > 60_000) {
-                Text("Received ${relativeTime(e.receivedAt)} (delivered late)", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                Text("Diterima ${relativeTime(e.receivedAt)} (terlambat terkirim)", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
 }
 
-fun relativeTime(at: Long): String =
-    DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+/** "baru saja", "5 menit lalu", "dalam 10 menit"… */
+fun relativeTime(at: Long): String {
+    val diff = System.currentTimeMillis() - at
+    val s = kotlin.math.abs(diff) / 1000
+    val span = when {
+        s < 60 -> return if (diff < 0) "sebentar lagi" else "baru saja"
+        s < 3600 -> "${s / 60} menit"
+        s < 86400 -> "${s / 3600} jam"
+        else -> "${s / 86400} hari"
+    }
+    return if (diff < 0) "dalam $span" else "$span lalu"
+}

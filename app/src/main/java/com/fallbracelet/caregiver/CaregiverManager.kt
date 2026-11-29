@@ -234,7 +234,7 @@ class CaregiverManager(
     fun acknowledge(eventId: Long) = scope.launch {
         alerts.cancelCaregiverAlarm(eventId)
         runCatching { client().post("/v1/events/$eventId/ack") }
-            .onFailure { _error.value = "Couldn't send the acknowledgement: ${it.message}" }
+            .onFailure { _error.value = "Gagal mengirim konfirmasi: ${it.message}" }
         runCatching { refresh() }
     }
 
@@ -249,11 +249,11 @@ class CaregiverManager(
                 readStream(url, token)
                 backoff = 2_000L
             } catch (e: RelayException) {
-                _error.value = if (e.status == 401) "This phone's link was removed. Link again." else "Relay unreachable: ${e.message}"
+                _error.value = if (e.status == 401) "Tautan ponsel ini telah dihapus. Tautkan lagi." else "Relay tidak terjangkau: ${e.message}"
                 // Found at a new address: the settings change restarts the stream from start().
                 if (e.status == 0 && finder.afterFailure()?.url.let { it != null && it != url }) return
             } catch (e: Exception) {
-                _error.value = "Relay unreachable: ${e.message}"
+                _error.value = "Relay tidak terjangkau: ${e.message}"
                 if (finder.afterFailure()?.url.let { it != null && it != url }) return
             }
             _stream.value = StreamState.CONNECTING

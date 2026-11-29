@@ -69,7 +69,8 @@ import com.fallbracelet.data.AppMode
 import com.fallbracelet.ui.theme.Mono
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
+import com.fallbracelet.INDONESIAN
+import com.fallbracelet.ble.BraceletState
 import com.fallbracelet.ui.theme.AppTheme
 import com.fallbracelet.ui.theme.Tokens
 
@@ -78,15 +79,15 @@ import com.fallbracelet.ui.theme.Tokens
 fun ModeScreen(onChoose: (AppMode) -> Unit) {
     Scaffold(containerColor = Tokens.Bg) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            ScreenTitle("Welcome", "Who is this phone for? You can change it later in Settings.")
+            ScreenTitle("Selamat datang", "Ponsel ini untuk siapa? Anda bisa mengubahnya nanti di Pengaturan.")
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ModeCard(
-                    "I wear the bracelet",
-                    "This phone stays near the wearer, connects to the bracelet and passes its alerts on.",
+                    "Saya memakai gelang",
+                    "Ponsel ini tetap di dekat pemakai, terhubung ke gelang, dan meneruskan peringatannya.",
                 ) { onChoose(AppMode.WEARER) }
                 ModeCard(
-                    "I'm a caregiver",
-                    "This phone rings when the wearer falls or presses SOS, and shows their status.",
+                    "Saya pendamping",
+                    "Ponsel ini berbunyi saat pemakai jatuh atau menekan SOS, dan menampilkan statusnya.",
                 ) { onChoose(AppMode.CAREGIVER) }
             }
         }
@@ -123,9 +124,9 @@ fun CaregiverScreen(vm: AppViewModel) {
     Scaffold(containerColor = Tokens.Bg) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
             ScreenTitle(
-                "Caregiver",
-                if (linked && settings.caregiverName.isNotBlank()) "Signed in as ${settings.caregiverName}"
-                else "Gets the bracelet's alarms on this phone.",
+                "Pendamping",
+                if (linked && settings.caregiverName.isNotBlank()) "Masuk sebagai ${settings.caregiverName}"
+                else "Menerima alarm gelang di ponsel ini.",
             )
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SetupWarnings(null)
@@ -137,15 +138,15 @@ fun CaregiverScreen(vm: AppViewModel) {
                                 Text(settings.relayUrl, fontFamily = Mono, style = MaterialTheme.typography.bodySmall)
                             }
                             when (stream) {
-                                StreamState.LIVE -> Pill("Live", Tokens.Correct, Tokens.CorrectBg)
-                                StreamState.CONNECTING -> Pill("Reconnecting…", Tokens.Muted, Tokens.Border)
+                                StreamState.LIVE -> Pill("Langsung", Tokens.Correct, Tokens.CorrectBg)
+                                StreamState.CONNECTING -> Pill("Menyambung ulang…", Tokens.Muted, Tokens.Border)
                                 StreamState.PUSH -> Pill("Push", Tokens.Correct, Tokens.CorrectBg)
-                                StreamState.OFF -> Pill("Off", Tokens.Wrong, Tokens.WrongBg)
+                                StreamState.OFF -> Pill("Mati", Tokens.Wrong, Tokens.WrongBg)
                             }
                         }
                         error?.let { Text(it, color = Tokens.Wrong, style = MaterialTheme.typography.bodySmall) }
                     }
-                    if (wearers.isEmpty()) Card { Text("Not following anyone yet.", color = AppTheme.extra.muted) }
+                    if (wearers.isEmpty()) Card { Text("Belum mengikuti siapa pun.", color = AppTheme.extra.muted) }
                     wearers.forEach { w -> key(w.id) { WearerCard(w, now, vm::acknowledge) } }
                 }
                 if (!linked || linking) {
@@ -157,13 +158,13 @@ fun CaregiverScreen(vm: AppViewModel) {
                     OutlinedButton(
                         onClick = { vm.clearLinkResult(); linking = true },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Link another wearer") }
+                    ) { Text("Tautkan pemakai lain") }
                     OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Sign out of this phone")
+                        Text("Keluar dari ponsel ini")
                     }
                 }
                 OutlinedButton(onClick = { vm.setMode(AppMode.WEARER) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Use this phone as the wearer's phone")
+                    Text("Gunakan ponsel ini sebagai ponsel pemakai")
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -174,12 +175,12 @@ fun CaregiverScreen(vm: AppViewModel) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
             containerColor = Tokens.Card,
-            title = { Text("Sign out?") },
-            text = { Text("Stop getting alarms on this phone?", color = AppTheme.extra.muted) },
+            title = { Text("Keluar?") },
+            text = { Text("Berhenti menerima alarm di ponsel ini?", color = AppTheme.extra.muted) },
             confirmButton = {
-                TextButton(onClick = { vm.signOutCaregiver(); confirmSignOut = false }) { Text("Sign out", color = Tokens.Wrong) }
+                TextButton(onClick = { vm.signOutCaregiver(); confirmSignOut = false }) { Text("Keluar", color = Tokens.Wrong) }
             },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Batal") } },
         )
     }
 }
@@ -190,40 +191,40 @@ private fun LinkCard(vm: AppViewModel, relayUrl: String, savedName: String, onCa
     var url by remember { mutableStateOf(relayUrl) }
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(savedName) }
-    LaunchedEffect(result) { if (result?.startsWith("Linked") == true) onDone() }
+    LaunchedEffect(result) { if (result?.startsWith("Tertaut") == true) onDone() }
     Card {
-        SectionLabel("Link to a wearer")
-        Text("On the wearer's phone: Settings → Invite a caregiver. Type the 6-digit code here.", color = AppTheme.extra.muted)
+        SectionLabel("Tautkan ke pemakai")
+        Text("Di ponsel pemakai: Pengaturan → Undang pendamping. Ketik kode 6 digit di sini.", color = AppTheme.extra.muted)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) },
-            label = { Text("Invite code") }, placeholder = { Text("000000", style = CodeStyle, modifier = Modifier.fillMaxWidth()) },
+            label = { Text("Kode undangan") }, placeholder = { Text("000000", style = CodeStyle, modifier = Modifier.fillMaxWidth()) },
             textStyle = CodeStyle, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         OutlinedTextField(
             value = name, onValueChange = { name = it.take(40) },
-            label = { Text("Your name (shown as \"Seen by …\")") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Nama Anda (tampil sebagai \"Dilihat oleh …\")") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
         // The web page is served by the relay, so only the app has to be told where it is.
         OutlinedTextField(
             value = url, onValueChange = { url = it },
-            label = { Text("Relay address") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Alamat relay") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
         val finding by vm.finding.collectAsState()
         LaunchedEffect(relayUrl) { url = relayUrl } // "Find relay" updates the stored address
-        OutlinedButton(onClick = vm::findRelay, enabled = !finding) { Text(if (finding) "Searching…" else "Find relay on this WiFi") }
+        OutlinedButton(onClick = vm::findRelay, enabled = !finding) { Text(if (finding) "Mencari…" else "Cari relay di WiFi ini") }
         Spacer(Modifier.height(8.dp))
         Button(
             onClick = { vm.link(url, code, name) },
             enabled = code.length == 6 && name.isNotBlank() && url.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Link") }
+        ) { Text("Tautkan") }
         if (onCancel != null) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Batal") }
         }
-        result?.let { Text(it, color = if (it.startsWith("Linked")) Tokens.Correct else Tokens.Wrong) }
+        result?.let { Text(it, color = if (it.startsWith("Tertaut")) Tokens.Correct else Tokens.Wrong) }
     }
 }
 
@@ -241,21 +242,21 @@ private fun WearerCard(w: WatchedWearer, now: Long, onAck: (Long) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(w.name, color = Tokens.Text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             when {
-                w.offline -> Pill("Phone offline", Tokens.Wrong, Tokens.WrongBg)
+                w.offline -> Pill("Ponsel offline", Tokens.Wrong, Tokens.WrongBg)
                 w.lastHeartbeat != null -> Pill("Online", Tokens.Correct, Tokens.CorrectBg)
-                else -> Pill("No heartbeat yet", Tokens.Muted, Tokens.Border)
+                else -> Pill("Belum ada sinyal", Tokens.Muted, Tokens.Border)
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val bracelet = when (w.braceletConnected) {
-                true -> "Connected"
-                false -> "Not connected"
-                null -> "Unknown"
+                true -> "Terhubung"
+                false -> "Tidak terhubung"
+                null -> "Tidak diketahui"
             }
-            StatTile("Bracelet", bracelet, Modifier.weight(1f))
-            StatTile("State", w.state?.lowercase()?.replace('_', ' ') ?: "—", Modifier.weight(1f))
-            StatTile("Battery", battery?.let { "$it%" } ?: "—", Modifier.weight(1f)) {
+            StatTile("Gelang", bracelet, Modifier.weight(1f))
+            StatTile("Status", w.state?.let { s -> BraceletState.entries.find { it.name == s }?.label ?: s.lowercase().replace('_', ' ') } ?: "—", Modifier.weight(1f))
+            StatTile("Baterai", battery?.let { "$it%" } ?: "—", Modifier.weight(1f)) {
                 if (battery != null) {
                     Spacer(Modifier.height(6.dp))
                     Box(Modifier.fillMaxWidth().height(6.dp).background(Tokens.Border, RoundedCornerShape(3.dp))) {
@@ -270,13 +271,13 @@ private fun WearerCard(w: WatchedWearer, now: Long, onAck: (Long) -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text(
             listOf(
-                w.lastHeartbeat?.let { "Last heard ${ago(it, now)}" } ?: "Not heard from yet",
-                w.lastCheckin?.let { "last check-in ${ago(it.occurredAt, now)}" } ?: "no check-in yet",
+                w.lastHeartbeat?.let { "Terakhir ada kabar ${ago(it, now)}" } ?: "Belum ada kabar",
+                w.lastCheckin?.let { "laporan harian terakhir ${ago(it.occurredAt, now)}" } ?: "belum ada laporan harian",
             ).joinToString(" · "),
             color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(14.dp))
-        SectionLabel("History")
+        SectionLabel("Riwayat")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             HistoryMode.entries.forEach { m ->
                 SmallButton(m.label, Modifier.weight(1f), selected = mode == m) {
@@ -300,12 +301,12 @@ private fun WearerCard(w: WatchedWearer, now: Long, onAck: (Long) -> Unit) {
         if (shown.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
             Text(
-                "${shown.size} event${if (shown.size > 1) "s" else ""}" + if (alarms > 0) ", $alarms alarm(s)" else "",
+                "${shown.size} kejadian" + if (alarms > 0) ", $alarms alarm" else "",
                 color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
             )
         } else {
             Spacer(Modifier.height(8.dp))
-            Text(if (w.events.isEmpty()) "Nothing yet." else "Nothing in this period.", color = AppTheme.extra.muted)
+            Text(if (w.events.isEmpty()) "Belum ada." else "Tidak ada pada periode ini.", color = AppTheme.extra.muted)
         }
         val today = localDay(now)
         var lastDay: LocalDate? = null
@@ -379,19 +380,19 @@ private fun RemoteEventLine(e: RemoteEvent, showDate: Boolean, now: Long, onAck:
             Pill(e.type.label, fg, bg)
             Spacer(Modifier.width(10.dp))
             Text(
-                SimpleDateFormat(if (showDate) "d MMM, HH:mm" else "HH:mm", Locale.getDefault()).format(Date(e.occurredAt)),
+                SimpleDateFormat(if (showDate) "d MMM, HH:mm" else "HH:mm", INDONESIAN).format(Date(e.occurredAt)),
                 color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
             )
         }
         if (e.message.isNotEmpty()) Text(e.message, color = Tokens.Text, style = MaterialTheme.typography.bodyMedium)
         if (e.ackedBy != null) {
-            Text("Seen by ${e.ackedBy} ${e.ackedAt?.let { ago(it, now) } ?: ""}", color = Tokens.Correct, style = MaterialTheme.typography.bodySmall)
+            Text("Dilihat oleh ${e.ackedBy} ${e.ackedAt?.let { ago(it, now) } ?: ""}", color = Tokens.Correct, style = MaterialTheme.typography.bodySmall)
         } else if (e.type.isAlarm || e.type == EventType.TEST) {
             OutlinedButton(
                 onClick = { onAck(e.id) },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Tokens.Text),
                 border = BorderStroke(1.dp, Tokens.Border),
-            ) { Text("Acknowledge") }
+            ) { Text("Konfirmasi") }
         }
     }
 }

@@ -121,12 +121,12 @@ object BleProtocol {
 }
 
 enum class BraceletState(val code: Int, val label: String) {
-    OFF(0, "Off"),
-    MONITORING(1, "Monitoring"),
-    IDLE(2, "Idle"),
-    COUNTDOWN(3, "Fall countdown"),
-    SENDING_ALERT(4, "Sending alert"),
-    UNKNOWN(-1, "Unknown");
+    OFF(0, "Mati"),
+    MONITORING(1, "Memantau"),
+    IDLE(2, "Tidur"),
+    COUNTDOWN(3, "Hitung mundur jatuh"),
+    SENDING_ALERT(4, "Mengirim peringatan"),
+    UNKNOWN(-1, "Tidak dikenal");
 
     companion object {
         fun from(code: Int) = entries.firstOrNull { it.code == code } ?: UNKNOWN
@@ -134,15 +134,15 @@ enum class BraceletState(val code: Int, val label: String) {
 }
 
 enum class EventType(val code: Int, val label: String, val isAlarm: Boolean) {
-    FALL(1, "Fall", true),
+    FALL(1, "Jatuh", true),
     SOS(2, "SOS", true),
-    LOW_BATTERY(3, "Low battery", false),
-    OFF(4, "Switched off", false),
-    CHECKIN(5, "Daily check-in", false),
-    CANCELLED(6, "Alarm cancelled", false),
-    ON(7, "Switched on", false),
-    TEST(8, "Test", false),
-    UNKNOWN(-1, "Unknown", false);
+    LOW_BATTERY(3, "Baterai lemah", false),
+    OFF(4, "Dimatikan", false),
+    CHECKIN(5, "Laporan harian", false),
+    CANCELLED(6, "Alarm dibatalkan", false),
+    ON(7, "Dinyalakan", false),
+    TEST(8, "Uji", false),
+    UNKNOWN(-1, "Tidak dikenal", false);
 
     companion object {
         fun from(code: Int) = entries.firstOrNull { it.code == code } ?: UNKNOWN

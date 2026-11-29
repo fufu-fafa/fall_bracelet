@@ -23,13 +23,13 @@ class HistoryViewTest {
         val p = historyPeriod(HistoryMode.DAY, 0, now, zone)
         assertEquals(at(2026, 11, 9), p.from)
         assertEquals(at(2026, 11, 10), p.until)
-        assertEquals("Today", p.title)
+        assertEquals("Hari ini", p.title)
     }
 
     @Test fun yesterdayIsOneStepBack() {
         val p = historyPeriod(HistoryMode.DAY, -1, now, zone)
         assertEquals(at(2026, 11, 8), p.from)
-        assertEquals("Yesterday", p.title)
+        assertEquals("Kemarin", p.title)
     }
 
     @Test fun weekStartsOnMondayEvenOnASunday() {
@@ -37,11 +37,11 @@ class HistoryViewTest {
         val p = historyPeriod(HistoryMode.WEEK, 0, sunday, zone)
         assertEquals(at(2026, 11, 9), p.from)
         assertEquals(at(2026, 11, 16), p.until)
-        assertEquals("This week", p.title)
+        assertEquals("Minggu ini", p.title)
     }
 
     @Test fun earlierWeeksStepBackAWeekAtATime() {
-        assertEquals("Last week", historyPeriod(HistoryMode.WEEK, -1, now, zone).title)
+        assertEquals("Minggu lalu", historyPeriod(HistoryMode.WEEK, -1, now, zone).title)
         assertEquals(at(2026, 10, 26), historyPeriod(HistoryMode.WEEK, -2, now, zone).from)
     }
 
@@ -57,9 +57,9 @@ class HistoryViewTest {
     }
 
     @Test fun agoMatchesTheWebWording() {
-        assertEquals("just now", ago(now - 30_000, now))
-        assertEquals("5 min ago", ago(now - 5 * 60_000, now))
-        assertEquals("3 h ago", ago(now - 3 * 3_600_000, now))
-        assertEquals("2 d ago", ago(now - 2 * 86_400_000, now))
+        assertEquals("baru saja", ago(now - 30_000, now))
+        assertEquals("5 menit lalu", ago(now - 5 * 60_000, now))
+        assertEquals("3 jam lalu", ago(now - 3 * 3_600_000, now))
+        assertEquals("2 hari lalu", ago(now - 2 * 86_400_000, now))
     }
 }

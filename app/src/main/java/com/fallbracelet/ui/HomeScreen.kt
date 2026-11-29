@@ -42,7 +42,7 @@ fun HomeScreen(vm: AppViewModel) {
     val lastCheckin by vm.lastCheckin.collectAsState()
 
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        val who = settings.wearerName.ifBlank { null }?.let { "$it's bracelet" } ?: (settings.deviceName ?: "Bracelet")
+        val who = settings.wearerName.ifBlank { null }?.let { "Gelang $it" } ?: (settings.deviceName ?: "Gelang")
         ScreenTitle(who)
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SetupWarnings(vm.relayHealth.collectAsState().value)
@@ -58,12 +58,12 @@ fun HomeScreen(vm: AppViewModel) {
                     onClick = { vm.command(Command.FIND) },
                     enabled = link == LinkState.CONNECTED,
                     modifier = Modifier.weight(1f),
-                ) { Text("Find (buzz)") }
+                ) { Text("Cari (getarkan)") }
                 OutlinedButton(
                     onClick = { vm.command(Command.TEST) },
                     enabled = link == LinkState.CONNECTED,
                     modifier = Modifier.weight(1f),
-                ) { Text("Send test alert") }
+                ) { Text("Kirim peringatan uji") }
             }
             RecentCard(events.take(4))
             Spacer(Modifier.height(16.dp))
@@ -77,15 +77,15 @@ private fun LinkCard(link: LinkState, name: String?, lastSeenAt: Long) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 SectionLabel("Bluetooth")
-                Text(name ?: "Bracelet", style = MaterialTheme.typography.titleMedium)
+                Text(name ?: "Gelang", style = MaterialTheme.typography.titleMedium)
                 if (link != LinkState.CONNECTED && lastSeenAt > 0) {
-                    Text("Last seen ${relativeTime(lastSeenAt)}", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Terakhir terlihat ${relativeTime(lastSeenAt)}", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
             when (link) {
-                LinkState.CONNECTED -> Pill("Connected", Tokens.Correct, Tokens.CorrectBg)
-                LinkState.CONNECTING -> Pill("Searching…", Tokens.Muted, Tokens.Border)
-                LinkState.DISCONNECTED -> Pill("Disconnected", Tokens.Wrong, Tokens.WrongBg)
+                LinkState.CONNECTED -> Pill("Terhubung", Tokens.Correct, Tokens.CorrectBg)
+                LinkState.CONNECTING -> Pill("Mencari…", Tokens.Muted, Tokens.Border)
+                LinkState.DISCONNECTED -> Pill("Terputus", Tokens.Wrong, Tokens.WrongBg)
             }
         }
     }
@@ -94,9 +94,9 @@ private fun LinkCard(link: LinkState, name: String?, lastSeenAt: Long) {
 @Composable
 private fun CountdownCard(s: BraceletStatus, onCancel: () -> Unit) {
     Card(background = Tokens.WrongBg, border = Tokens.Wrong) {
-        Text("Fall detected", color = Tokens.Wrong, style = MaterialTheme.typography.titleLarge)
+        Text("Jatuh terdeteksi", color = Tokens.Wrong, style = MaterialTheme.typography.titleLarge)
         Text(
-            "The alert goes out in ${s.countdownRemaining} s unless it's cancelled.",
+            "Peringatan dikirim dalam ${s.countdownRemaining} detik kecuali dibatalkan.",
             color = Tokens.Text,
         )
         Spacer(Modifier.height(12.dp))
@@ -104,7 +104,7 @@ private fun CountdownCard(s: BraceletStatus, onCancel: () -> Unit) {
             onClick = onCancel,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Tokens.Wrong, contentColor = Tokens.AccentText),
-        ) { Text("I'm OK — cancel the alarm") }
+        ) { Text("Saya baik-baik saja — batalkan alarm") }
     }
 }
 
@@ -116,28 +116,28 @@ private fun StateCard(s: BraceletStatus) {
         else -> Tokens.Muted to Tokens.Border
     }
     Card {
-        SectionLabel("State")
+        SectionLabel("Status")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(s.state.label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            Pill(if (s.state == BraceletState.MONITORING) "Protected" else s.state.label, fg, bg)
+            Pill(if (s.state == BraceletState.MONITORING) "Terlindungi" else s.state.label, fg, bg)
         }
         Spacer(Modifier.height(6.dp))
         Text(stateHint(s.state), color = AppTheme.extra.muted, style = MaterialTheme.typography.bodyMedium)
         if (s.pendingEvents > 0 || !s.clockSet) {
             Spacer(Modifier.height(8.dp))
-            if (s.pendingEvents > 0) Text("${s.pendingEvents} event(s) waiting to sync", color = AppTheme.extra.muted)
-            if (!s.clockSet) Text("Bracelet clock not set yet", color = AppTheme.extra.muted)
+            if (s.pendingEvents > 0) Text("${s.pendingEvents} kejadian menunggu sinkronisasi", color = AppTheme.extra.muted)
+            if (!s.clockSet) Text("Jam gelang belum diatur", color = AppTheme.extra.muted)
         }
     }
 }
 
 private fun stateHint(s: BraceletState) = when (s) {
-    BraceletState.MONITORING -> "Worn and watching for falls."
-    BraceletState.IDLE -> "No movement for a while — sleeping until it moves."
-    BraceletState.COUNTDOWN -> "Buzzing for the cancel window."
-    BraceletState.SENDING_ALERT -> "Delivering an alert to this phone."
-    BraceletState.OFF -> "Switched off. Hold the button 3 s to turn it on."
-    BraceletState.UNKNOWN -> "Unrecognised state — update the app or firmware."
+    BraceletState.MONITORING -> "Dipakai dan memantau kejadian jatuh."
+    BraceletState.IDLE -> "Tidak ada gerakan untuk sementara — tidur sampai bergerak lagi."
+    BraceletState.COUNTDOWN -> "Bergetar selama waktu pembatalan."
+    BraceletState.SENDING_ALERT -> "Mengirim peringatan ke ponsel ini."
+    BraceletState.OFF -> "Mati. Tahan tombol 3 detik untuk menyalakan."
+    BraceletState.UNKNOWN -> "Status tidak dikenal — perbarui aplikasi atau firmware."
 }
 
 @Composable
@@ -147,7 +147,7 @@ private fun BatteryCard(s: BraceletStatus) {
         else -> Tokens.Correct
     }
     Card {
-        SectionLabel("Battery")
+        SectionLabel("Baterai")
         Row(verticalAlignment = Alignment.Bottom) {
             Text("${s.batteryPct}%", style = MaterialTheme.typography.headlineMedium, fontFamily = Mono)
             Spacer(Modifier.weight(1f))
@@ -164,22 +164,22 @@ private fun BatteryCard(s: BraceletStatus) {
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text("Voltage estimate; reads high while charging.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+        Text("Perkiraan dari tegangan; terbaca lebih tinggi saat diisi daya.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
 private fun CheckinCard(last: EventEntity?) {
     Card {
-        SectionLabel("Daily check-in")
+        SectionLabel("Laporan harian")
         if (last == null) {
-            Text("No check-in received yet.", color = AppTheme.extra.muted)
+            Text("Belum ada laporan harian yang diterima.", color = AppTheme.extra.muted)
         } else {
-            val at = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(last.occurredAt))
-            Text("Last check-in $at", style = MaterialTheme.typography.titleMedium)
+            val at = java.text.SimpleDateFormat("d MMM HH:mm", com.fallbracelet.INDONESIAN).format(java.util.Date(last.occurredAt))
+            Text("Laporan terakhir $at", style = MaterialTheme.typography.titleMedium)
             Text(
-                "${relativeTime(last.occurredAt)} · battery ${last.batteryPct}% · " +
-                    "${last.alarms24h} alarms, ${last.cancelled24h} cancelled in 24 h",
+                "${relativeTime(last.occurredAt)} · baterai ${last.batteryPct}% · " +
+                    "${last.alarms24h} alarm, ${last.cancelled24h} dibatalkan dalam 24 jam",
                 color = AppTheme.extra.muted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -190,9 +190,9 @@ private fun CheckinCard(last: EventEntity?) {
 @Composable
 private fun RecentCard(events: List<EventEntity>) {
     Card {
-        SectionLabel("Recent events")
+        SectionLabel("Kejadian terbaru")
         if (events.isEmpty()) {
-            Text("Nothing yet.", color = AppTheme.extra.muted)
+            Text("Belum ada.", color = AppTheme.extra.muted)
         }
         events.forEachIndexed { i, e ->
             if (i > 0) Spacer(Modifier.height(10.dp))

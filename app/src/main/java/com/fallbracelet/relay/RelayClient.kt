@@ -38,7 +38,7 @@ class RelayClient(private val baseUrl: String, private val token: String?) {
         } catch (e: RelayException) {
             throw e
         } catch (e: IOException) {
-            throw RelayException(0, e.message ?: "relay unreachable")
+            throw RelayException(0, e.message ?: "relay tidak terjangkau")
         } finally {
             c.disconnect()
         }

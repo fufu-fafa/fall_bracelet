@@ -22,7 +22,7 @@ class BleScanner(private val context: Context) {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         val scanner = adapter?.bluetoothLeScanner
         if (adapter?.isEnabled != true || scanner == null) {
-            close(IllegalStateException("Bluetooth is off"))
+            close(IllegalStateException("Bluetooth mati"))
             return@callbackFlow
         }
         val callback = object : ScanCallback() {
@@ -32,7 +32,7 @@ class BleScanner(private val context: Context) {
             }
 
             override fun onScanFailed(errorCode: Int) {
-                close(IllegalStateException("Scan failed ($errorCode)"))
+                close(IllegalStateException("Pemindaian gagal ($errorCode)"))
             }
         }
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(BleProtocol.SERVICE)).build()

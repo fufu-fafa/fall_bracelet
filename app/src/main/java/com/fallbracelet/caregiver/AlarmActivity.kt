@@ -27,7 +27,6 @@ import com.fallbracelet.ui.theme.FallBraceletTheme
 import com.fallbracelet.ui.theme.Tokens
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /** Full-screen FALL / SOS alarm shown over the lock screen until the caregiver acknowledges it. */
 class AlarmActivity : ComponentActivity() {
@@ -57,7 +56,7 @@ class AlarmActivity : ComponentActivity() {
                 ) {
                     Text(title, color = Tokens.Wrong, style = MaterialTheme.typography.headlineLarge)
                     Spacer(Modifier.height(12.dp))
-                    Text(SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(at)), color = Tokens.Text)
+                    Text(SimpleDateFormat("d MMM HH:mm", com.fallbracelet.INDONESIAN).format(Date(at)), color = Tokens.Text)
                     Spacer(Modifier.height(12.dp))
                     Text(message, color = Tokens.Text, style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(32.dp))
@@ -65,7 +64,7 @@ class AlarmActivity : ComponentActivity() {
                         onClick = { caregiver.acknowledge(id); finish() },
                         modifier = Modifier.fillMaxWidth().height(64.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Tokens.Wrong, contentColor = Tokens.AccentText),
-                    ) { Text("Acknowledge — I'm on it", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text("Konfirmasi — saya tangani", style = MaterialTheme.typography.titleMedium) }
                 }
             }
         }
@@ -81,7 +80,7 @@ class AlarmActivity : ComponentActivity() {
             Intent(context, AlarmActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(EXTRA_ID, e.id)
-                .putExtra(EXTRA_TITLE, "${if (e.type.name == "FALL") "Fall detected" else "SOS"} — ${wearer.ifBlank { "Wearer" }}")
+                .putExtra(EXTRA_TITLE, "${if (e.type.name == "FALL") "Jatuh terdeteksi" else "SOS"} — ${wearer.ifBlank { "Pemakai" }}")
                 .putExtra(EXTRA_MESSAGE, e.message)
                 .putExtra(EXTRA_AT, e.occurredAt)
     }
