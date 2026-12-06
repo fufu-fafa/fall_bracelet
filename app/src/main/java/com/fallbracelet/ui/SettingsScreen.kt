@@ -60,7 +60,7 @@ fun SettingsScreen(vm: AppViewModel) {
 
             Card {
                 SectionLabel("Peringatan di luar jangkauan")
-                Text("Beri peringatan jika gelang tidak terhubung selama:", color = AppTheme.extra.muted)
+                Text("Berikan peringatan apabila gelang tidak terhubung selama:", color = AppTheme.extra.muted)
                 Spacer(Modifier.height(8.dp))
                 // Wraps onto a second line on narrow screens instead of cutting the last options off.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -101,7 +101,7 @@ private fun BraceletSettings(
     Card {
         SectionLabel("Di gelang")
         if (!connected) {
-            Text("Hubungkan ke gelang untuk mengubah ini.", color = AppTheme.extra.muted)
+            Text("Hubungkan ke gelang untuk mengubah pengaturan ini.", color = AppTheme.extra.muted)
             Spacer(Modifier.height(8.dp))
         }
         OutlinedTextField(
@@ -119,7 +119,7 @@ private fun BraceletSettings(
             valueRange = 5f..60f, steps = 10, enabled = connected,
             colors = SliderDefaults.colors(thumbColor = Tokens.Accent, activeTrackColor = Tokens.Accent),
         )
-        Text("Lebih lama berarti lebih sedikit peringatan palsu, tetapi bantuan lebih lambat.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+        Text("Waktu yang lebih lama mengurangi peringatan palsu, tetapi bantuan akan datang lebih lambat.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(12.dp))
         Text("Waktu laporan harian")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -183,12 +183,12 @@ private fun DeviceActions(vm: AppViewModel, connected: Boolean, name: String?, a
     }
 
     val (title, body, action) = when (confirm) {
-        "off" -> Triple("Matikan gelang?", "Gelang berhenti memantau dan memberi tahu pendamping bahwa gelang mati.", { vm.command(Command.POWER_OFF); Unit })
+        "off" -> Triple("Matikan gelang?", "Gelang akan berhenti memantau dan memberi tahu pendamping bahwa gelang telah dimatikan.", { vm.command(Command.POWER_OFF); Unit })
         "history" -> Triple("Hapus riwayat?", "Menghapus daftar kejadian hanya di ponsel ini.", { vm.clearHistory(); Unit })
-        "forget" -> Triple("Lupakan gelang?", "Ponsel ini berhenti menerima peringatannya sampai dipasangkan lagi.", { vm.forget(); Unit })
+        "forget" -> Triple("Lupakan gelang?", "Ponsel ini akan berhenti menerima peringatan dari gelang hingga dipasangkan kembali.", { vm.forget(); Unit })
         "caregiver" -> Triple(
             "Beralih ke mode pendamping?",
-            "Ponsel ini melupakan gelang dan berhenti menerima kejadiannya. Gunakan di ponsel pendamping, bukan ponsel pemakai.",
+            "Ponsel ini akan melupakan gelang dan berhenti menerima kejadiannya. Gunakan opsi ini pada ponsel pendamping, bukan ponsel pemakai.",
             { vm.setMode(AppMode.CAREGIVER); Unit },
         )
         else -> return
@@ -241,7 +241,7 @@ private fun CaregiversCard(vm: AppViewModel) {
                 Text("Kode undangan", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
                 Text(inv.code.chunked(3).joinToString(" "), style = MaterialTheme.typography.headlineMedium, fontFamily = Mono)
                 Text(
-                    "Di ponsel pendamping, pilih \"Saya pendamping\" lalu ketik kode ini. Kode hanya berlaku sekali dan kedaluwarsa ${relativeTime(inv.expiresAt)}.",
+                    "Di ponsel pendamping, pilih \"Saya pendamping\" lalu masukkan kode ini. Kode ini hanya dapat digunakan satu kali dan akan kedaluwarsa ${relativeTime(inv.expiresAt)}.",
                     color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
                 )
             }

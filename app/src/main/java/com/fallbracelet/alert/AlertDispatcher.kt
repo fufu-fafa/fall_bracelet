@@ -40,7 +40,7 @@ class AlertDispatcher(private val context: Context) {
             vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
             setBypassDnd(true)
         }
-        val info = NotificationChannel(CH_INFO, "Kabar gelang", NotificationManager.IMPORTANCE_DEFAULT).apply {
+        val info = NotificationChannel(CH_INFO, "Informasi gelang", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "Baterai, gelang dimatikan, laporan harian, dan peringatan koneksi"
         }
         val service = NotificationChannel(CH_SERVICE, "Koneksi", NotificationManager.IMPORTANCE_LOW).apply {
@@ -59,8 +59,8 @@ class AlertDispatcher(private val context: Context) {
                 "baterai ${e.batteryPct}% — benturan ${"%.1f".format(e.impactG)} g"
             EventType.SOS -> "SOS ditekan — $who — $whenText — baterai ${e.batteryPct}%"
             EventType.LOW_BATTERY -> "Baterai ${e.batteryPct}% — mohon isi daya — $who"
-            EventType.OFF -> "$who dimatikan pukul $time — tidak memantau"
-            EventType.CHECKIN -> "OK — memantau — baterai ${e.batteryPct}% — " +
+            EventType.OFF -> "$who dimatikan pukul $time — pemantauan berhenti"
+            EventType.CHECKIN -> "Normal — sedang memantau — baterai ${e.batteryPct}% — " +
                 "${e.alarms24h} alarm, ${e.cancelled24h} dibatalkan dalam 24 jam — $who"
             EventType.CANCELLED -> "Alarm jatuh dibatalkan oleh pemakai pukul $time — benturan ${"%.1f".format(e.impactG)} g"
             EventType.ON -> "$who dinyalakan pukul $time"
@@ -160,8 +160,8 @@ class AlertDispatcher(private val context: Context) {
     fun notifyWearerOffline(wearerId: Long, name: String) {
         val n = NotificationCompat.Builder(context, CH_INFO)
             .setSmallIcon(R.drawable.ic_stat_bracelet)
-            .setContentTitle("Ponsel ${name.ifBlank { "pemakai" }} offline")
-            .setContentText("Tidak ada kontak selama 15 menit. Peringatan tidak bisa terkirim sampai ponsel kembali online.")
+            .setContentTitle("Ponsel ${name.ifBlank { "pemakai" }} tidak terhubung")
+            .setContentText("Tidak ada kontak selama 15 menit. Peringatan tidak dapat dikirim hingga ponsel kembali terhubung.")
             .setContentIntent(openApp(OFFLINE_BASE + wearerId.toInt()))
             .setAutoCancel(true)
             .build()

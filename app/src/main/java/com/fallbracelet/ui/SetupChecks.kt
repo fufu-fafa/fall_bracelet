@@ -42,27 +42,27 @@ data class RelayHealth(val url: String, val registered: Boolean, val error: Stri
 
 fun setupProblems(context: Context, relay: RelayHealth?): List<SetupProblem> = buildList {
     if (relay != null && !context.manager.canConnect()) {
-        add(SetupProblem("Izin Perangkat di sekitar nonaktif, jadi aplikasi tidak bisa menjangkau gelang.", "Buka pengaturan aplikasi", ::openAppSettings))
+        add(SetupProblem("Izin Perangkat di sekitar nonaktif sehingga aplikasi tidak dapat menjangkau gelang.", "Buka pengaturan aplikasi", ::openAppSettings))
     }
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-        add(SetupProblem("Notifikasi nonaktif, jadi alarm tidak akan muncul di ponsel ini.", "Aktifkan notifikasi", ::openNotificationSettings))
+        add(SetupProblem("Notifikasi nonaktif sehingga alarm tidak akan muncul di ponsel ini.", "Aktifkan notifikasi", ::openNotificationSettings))
     }
     val power = context.getSystemService(PowerManager::class.java)
     if (!power.isIgnoringBatteryOptimizations(context.packageName)) {
-        add(SetupProblem("Optimasi baterai bisa menghentikan aplikasi di latar belakang, sehingga peringatan bisa terlewat.", "Izinkan berjalan di latar belakang", ::requestBatteryExemption))
+        add(SetupProblem("Optimasi baterai dapat menghentikan aplikasi di latar belakang sehingga peringatan dapat terlewat.", "Izinkan berjalan di latar belakang", ::requestBatteryExemption))
     }
     if (Build.VERSION.SDK_INT >= 34 && !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) {
-        add(SetupProblem("Alarm layar penuh diblokir, jadi kejadian jatuh hanya muncul sebagai notifikasi.", "Izinkan alarm layar penuh", ::openFullScreenSettings))
+        add(SetupProblem("Alarm layar penuh diblokir sehingga kejadian jatuh hanya akan muncul sebagai notifikasi.", "Izinkan alarm layar penuh", ::openFullScreenSettings))
     }
     if (!hasInternet(context)) {
-        add(SetupProblem("Tidak ada koneksi internet, jadi peringatan tidak bisa sampai ke pendamping."))
+        add(SetupProblem("Tidak ada koneksi internet sehingga peringatan tidak dapat sampai ke pendamping."))
     }
     when {
         relay == null -> Unit // caregiver phone: its own status card covers the relay
-        relay.url.isBlank() -> add(SetupProblem("Alamat relay belum diatur di Pengaturan, jadi peringatan hanya ada di ponsel ini."))
-        relay.error != null -> add(SetupProblem("Tidak bisa menjangkau relay (${relay.error}). Kejadian menunggu di ponsel ini dan dikirim saat relay kembali."))
+        relay.url.isBlank() -> add(SetupProblem("Alamat relay belum diatur di Pengaturan sehingga peringatan hanya tersimpan di ponsel ini."))
+        relay.error != null -> add(SetupProblem("Relay tidak dapat dijangkau (${relay.error}). Kejadian disimpan di ponsel ini dan akan dikirim setelah relay tersedia kembali."))
         !relay.registered -> add(SetupProblem("Menghubungkan ke relay…"))
-        relay.caregivers == 0 -> add(SetupProblem("Belum ada pendamping yang tertaut, jadi tidak ada orang lain yang menerima peringatan. Undang pendamping di Pengaturan."))
+        relay.caregivers == 0 -> add(SetupProblem("Belum ada pendamping yang tertaut sehingga tidak ada orang lain yang menerima peringatan. Silakan undang pendamping di Pengaturan."))
     }
 }
 
@@ -122,6 +122,6 @@ fun SetupWarnings(relay: RelayHealth?) {
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text("Peringatan ini hilang sendiri setelah diperbaiki.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+        Text("Peringatan ini akan hilang dengan sendirinya setelah masalah diperbaiki.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
     }
 }

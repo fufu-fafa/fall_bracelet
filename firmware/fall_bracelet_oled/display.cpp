@@ -108,7 +108,7 @@ void drawCountdown(const DisplayView& v) {
 
 void drawAlert(const DisplayView& v) {
   centered("DARURAT", BODY_Y + 2, 2);
-  const char* detail = !v.bleConnected      ? "Ponsel tak terhubung"
+  const char* detail = !v.bleConnected      ? "Ponsel terputus"
                        : v.deliveryFailing ? "Belum terkirim"
                                            : "Mengirim ke ponsel...";
   centered(detail, BODY_Y + 28, 1);

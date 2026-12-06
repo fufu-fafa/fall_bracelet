@@ -22,7 +22,7 @@ class BleScanner(private val context: Context) {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         val scanner = adapter?.bluetoothLeScanner
         if (adapter?.isEnabled != true || scanner == null) {
-            close(IllegalStateException("Bluetooth mati"))
+            close(IllegalStateException("Bluetooth tidak aktif"))
             return@callbackFlow
         }
         val callback = object : ScanCallback() {

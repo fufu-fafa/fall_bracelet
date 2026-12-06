@@ -81,7 +81,7 @@ class CaregiverService : LifecycleService() {
                     val names = w.joinToString { it.name }.ifEmpty { "belum ada" }
                     when (s) {
                         StreamState.LIVE -> "Memantau $names"
-                        else -> "Menyambung ulang ke relay…"
+                        else -> "Menghubungkan kembali ke relay…"
                     }
                 }.collect { text ->
                     @Suppress("MissingPermission")

@@ -42,7 +42,7 @@ fun EventsScreen(vm: AppViewModel) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (events.isEmpty()) item {
-                Card { Text("Belum ada kejadian. Tekan “Kirim peringatan uji” di Beranda untuk mencoba alurnya dari awal sampai akhir.", color = AppTheme.extra.muted) }
+                Card { Text("Belum ada kejadian. Tekan “Kirim peringatan uji” di Beranda untuk menguji seluruh alur dari awal hingga akhir.", color = AppTheme.extra.muted) }
             }
             items(events, key = { it.id }) { e -> Card { EventLine(e, full = true) } }
         }
@@ -74,13 +74,13 @@ fun EventLine(e: EventEntity, full: Boolean = false) {
         }
         if (full) {
             if (e.receivedAt - e.occurredAt > 60_000) {
-                Text("Diterima ${relativeTime(e.receivedAt)} (terlambat terkirim)", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                Text("Diterima ${relativeTime(e.receivedAt)} (terkirim terlambat)", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
 }
 
-/** "baru saja", "5 menit lalu", "dalam 10 menit"… */
+/** "baru saja", "5 menit yang lalu", "dalam 10 menit"… */
 fun relativeTime(at: Long): String {
     val diff = System.currentTimeMillis() - at
     val s = kotlin.math.abs(diff) / 1000
@@ -90,5 +90,5 @@ fun relativeTime(at: Long): String {
         s < 86400 -> "${s / 3600} jam"
         else -> "${s / 86400} hari"
     }
-    return if (diff < 0) "dalam $span" else "$span lalu"
+    return if (diff < 0) "dalam $span" else "$span yang lalu"
 }

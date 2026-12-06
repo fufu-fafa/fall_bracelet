@@ -58,7 +58,7 @@ fun HomeScreen(vm: AppViewModel) {
                     onClick = { vm.command(Command.FIND) },
                     enabled = link == LinkState.CONNECTED,
                     modifier = Modifier.weight(1f),
-                ) { Text("Cari (getarkan)") }
+                ) { Text("Temukan (getarkan)") }
                 OutlinedButton(
                     onClick = { vm.command(Command.TEST) },
                     enabled = link == LinkState.CONNECTED,
@@ -79,7 +79,7 @@ private fun LinkCard(link: LinkState, name: String?, lastSeenAt: Long) {
                 SectionLabel("Bluetooth")
                 Text(name ?: "Gelang", style = MaterialTheme.typography.titleMedium)
                 if (link != LinkState.CONNECTED && lastSeenAt > 0) {
-                    Text("Terakhir terlihat ${relativeTime(lastSeenAt)}", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Terakhir terdeteksi ${relativeTime(lastSeenAt)}", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
             when (link) {
@@ -96,7 +96,7 @@ private fun CountdownCard(s: BraceletStatus, onCancel: () -> Unit) {
     Card(background = Tokens.WrongBg, border = Tokens.Wrong) {
         Text("Jatuh terdeteksi", color = Tokens.Wrong, style = MaterialTheme.typography.titleLarge)
         Text(
-            "Peringatan dikirim dalam ${s.countdownRemaining} detik kecuali dibatalkan.",
+            "Peringatan akan dikirim dalam ${s.countdownRemaining} detik jika tidak dibatalkan.",
             color = Tokens.Text,
         )
         Spacer(Modifier.height(12.dp))
@@ -132,12 +132,12 @@ private fun StateCard(s: BraceletStatus) {
 }
 
 private fun stateHint(s: BraceletState) = when (s) {
-    BraceletState.MONITORING -> "Dipakai dan memantau kejadian jatuh."
-    BraceletState.IDLE -> "Tidak ada gerakan untuk sementara — tidur sampai bergerak lagi."
+    BraceletState.MONITORING -> "Sedang dipakai dan memantau kejadian jatuh."
+    BraceletState.IDLE -> "Tidak ada gerakan untuk sementara waktu — mode tidur hingga ada gerakan kembali."
     BraceletState.COUNTDOWN -> "Bergetar selama waktu pembatalan."
-    BraceletState.SENDING_ALERT -> "Mengirim peringatan ke ponsel ini."
-    BraceletState.OFF -> "Mati. Tahan tombol 3 detik untuk menyalakan."
-    BraceletState.UNKNOWN -> "Status tidak dikenal — perbarui aplikasi atau firmware."
+    BraceletState.SENDING_ALERT -> "Sedang mengirim peringatan ke ponsel ini."
+    BraceletState.OFF -> "Nonaktif. Tekan dan tahan tombol selama 3 detik untuk menyalakan."
+    BraceletState.UNKNOWN -> "Status tidak dikenal — silakan perbarui aplikasi atau firmware."
 }
 
 @Composable
@@ -164,7 +164,7 @@ private fun BatteryCard(s: BraceletStatus) {
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text("Perkiraan dari tegangan; terbaca lebih tinggi saat diisi daya.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+        Text("Diperkirakan dari tegangan; nilainya lebih tinggi saat sedang diisi daya.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

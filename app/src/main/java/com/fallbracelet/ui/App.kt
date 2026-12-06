@@ -117,7 +117,7 @@ private fun PairScreen(vm: AppViewModel, enableBluetooth: () -> Unit) {
     }
     Scaffold(containerColor = Tokens.Bg) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            ScreenTitle("Pasangkan gelang", "Nyalakan gelang (tahan tombol 3 detik) dan dekatkan ke ponsel.")
+            ScreenTitle("Pasangkan gelang", "Nyalakan gelang (tekan dan tahan tombol selama 3 detik), lalu dekatkan ke ponsel.")
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -126,9 +126,9 @@ private fun PairScreen(vm: AppViewModel, enableBluetooth: () -> Unit) {
                 if (error != null) item {
                     Card(background = Tokens.WrongBg, border = Tokens.Wrong) {
                         Text(error!!, color = Tokens.Wrong)
-                        Text("Nyalakan Bluetooth dan izinkan akses Perangkat di sekitar.", color = AppTheme.extra.muted)
+                        Text("Aktifkan Bluetooth dan berikan izin akses Perangkat di sekitar.", color = AppTheme.extra.muted)
                         Spacer(Modifier.size(12.dp))
-                        Button(onClick = enableBluetooth) { Text("Nyalakan Bluetooth") }
+                        Button(onClick = enableBluetooth) { Text("Aktifkan Bluetooth") }
                     }
                 }
                 if (found.isEmpty() && error == null) item {
@@ -142,7 +142,7 @@ private fun PairScreen(vm: AppViewModel, enableBluetooth: () -> Unit) {
             }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = vm::startScan, modifier = Modifier.fillMaxWidth()) {
-                    Text("Cari lagi")
+                    Text("Cari kembali")
                 }
                 // Nothing is paired yet, so there's nothing to confirm before switching.
                 TextButton(onClick = { vm.setMode(AppMode.CAREGIVER) }, modifier = Modifier.fillMaxWidth()) {

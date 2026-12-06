@@ -123,7 +123,7 @@ object BleProtocol {
 enum class BraceletState(val code: Int, val label: String) {
     OFF(0, "Mati"),
     MONITORING(1, "Memantau"),
-    IDLE(2, "Tidur"),
+    IDLE(2, "Mode tidur"),
     COUNTDOWN(3, "Hitung mundur jatuh"),
     SENDING_ALERT(4, "Mengirim peringatan"),
     UNKNOWN(-1, "Tidak dikenal");
@@ -141,7 +141,7 @@ enum class EventType(val code: Int, val label: String, val isAlarm: Boolean) {
     CHECKIN(5, "Laporan harian", false),
     CANCELLED(6, "Alarm dibatalkan", false),
     ON(7, "Dinyalakan", false),
-    TEST(8, "Uji", false),
+    TEST(8, "Uji coba", false),
     UNKNOWN(-1, "Tidak dikenal", false);
 
     companion object {

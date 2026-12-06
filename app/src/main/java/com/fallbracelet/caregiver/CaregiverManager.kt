@@ -249,11 +249,11 @@ class CaregiverManager(
                 readStream(url, token)
                 backoff = 2_000L
             } catch (e: RelayException) {
-                _error.value = if (e.status == 401) "Tautan ponsel ini telah dihapus. Tautkan lagi." else "Relay tidak terjangkau: ${e.message}"
+                _error.value = if (e.status == 401) "Tautan ponsel ini telah dihapus. Silakan tautkan kembali." else "Relay tidak dapat dijangkau: ${e.message}"
                 // Found at a new address: the settings change restarts the stream from start().
                 if (e.status == 0 && finder.afterFailure()?.url.let { it != null && it != url }) return
             } catch (e: Exception) {
-                _error.value = "Relay tidak terjangkau: ${e.message}"
+                _error.value = "Relay tidak dapat dijangkau: ${e.message}"
                 if (finder.afterFailure()?.url.let { it != null && it != url }) return
             }
             _stream.value = StreamState.CONNECTING

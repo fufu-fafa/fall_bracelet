@@ -46,13 +46,13 @@ fun historyPeriod(mode: HistoryMode, offset: Int, now: Long, zone: ZoneId = Zone
     }
 }
 
-/** "baru saja", "5 menit lalu", "3 jam lalu", "2 hari lalu". */
+/** "baru saja", "5 menit yang lalu", "3 jam yang lalu", "2 hari yang lalu". */
 fun ago(at: Long, now: Long): String {
     val s = ((now - at) / 1000.0).roundToLong()
     return when {
         s < 60 -> "baru saja"
-        s < 3600 -> "${(s / 60.0).roundToLong()} menit lalu"
-        s < 86400 -> "${(s / 3600.0).roundToLong()} jam lalu"
-        else -> "${(s / 86400.0).roundToLong()} hari lalu"
+        s < 3600 -> "${(s / 60.0).roundToLong()} menit yang lalu"
+        s < 86400 -> "${(s / 3600.0).roundToLong()} jam yang lalu"
+        else -> "${(s / 86400.0).roundToLong()} hari yang lalu"
     }
 }

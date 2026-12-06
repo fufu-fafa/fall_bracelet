@@ -79,7 +79,7 @@ import com.fallbracelet.ui.theme.Tokens
 fun ModeScreen(onChoose: (AppMode) -> Unit) {
     Scaffold(containerColor = Tokens.Bg) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            ScreenTitle("Selamat datang", "Ponsel ini untuk siapa? Anda bisa mengubahnya nanti di Pengaturan.")
+            ScreenTitle("Selamat datang", "Siapa pengguna ponsel ini? Anda dapat mengubahnya nanti di Pengaturan.")
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ModeCard(
                     "Saya memakai gelang",
@@ -87,7 +87,7 @@ fun ModeScreen(onChoose: (AppMode) -> Unit) {
                 ) { onChoose(AppMode.WEARER) }
                 ModeCard(
                     "Saya pendamping",
-                    "Ponsel ini berbunyi saat pemakai jatuh atau menekan SOS, dan menampilkan statusnya.",
+                    "Ponsel ini akan berbunyi apabila pemakai jatuh atau menekan SOS, serta menampilkan statusnya.",
                 ) { onChoose(AppMode.CAREGIVER) }
             }
         }
@@ -139,14 +139,14 @@ fun CaregiverScreen(vm: AppViewModel) {
                             }
                             when (stream) {
                                 StreamState.LIVE -> Pill("Langsung", Tokens.Correct, Tokens.CorrectBg)
-                                StreamState.CONNECTING -> Pill("Menyambung ulang…", Tokens.Muted, Tokens.Border)
+                                StreamState.CONNECTING -> Pill("Menghubungkan kembali…", Tokens.Muted, Tokens.Border)
                                 StreamState.PUSH -> Pill("Push", Tokens.Correct, Tokens.CorrectBg)
                                 StreamState.OFF -> Pill("Mati", Tokens.Wrong, Tokens.WrongBg)
                             }
                         }
                         error?.let { Text(it, color = Tokens.Wrong, style = MaterialTheme.typography.bodySmall) }
                     }
-                    if (wearers.isEmpty()) Card { Text("Belum mengikuti siapa pun.", color = AppTheme.extra.muted) }
+                    if (wearers.isEmpty()) Card { Text("Anda belum mengikuti pemakai mana pun.", color = AppTheme.extra.muted) }
                     wearers.forEach { w -> key(w.id) { WearerCard(w, now, vm::acknowledge) } }
                 }
                 if (!linked || linking) {
@@ -194,7 +194,7 @@ private fun LinkCard(vm: AppViewModel, relayUrl: String, savedName: String, onCa
     LaunchedEffect(result) { if (result?.startsWith("Tertaut") == true) onDone() }
     Card {
         SectionLabel("Tautkan ke pemakai")
-        Text("Di ponsel pemakai: Pengaturan → Undang pendamping. Ketik kode 6 digit di sini.", color = AppTheme.extra.muted)
+        Text("Di ponsel pemakai: Pengaturan → Undang pendamping. Masukkan kode 6 digit di sini.", color = AppTheme.extra.muted)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) },
@@ -242,7 +242,7 @@ private fun WearerCard(w: WatchedWearer, now: Long, onAck: (Long) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(w.name, color = Tokens.Text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             when {
-                w.offline -> Pill("Ponsel offline", Tokens.Wrong, Tokens.WrongBg)
+                w.offline -> Pill("Ponsel tidak terhubung", Tokens.Wrong, Tokens.WrongBg)
                 w.lastHeartbeat != null -> Pill("Online", Tokens.Correct, Tokens.CorrectBg)
                 else -> Pill("Belum ada sinyal", Tokens.Muted, Tokens.Border)
             }
@@ -271,7 +271,7 @@ private fun WearerCard(w: WatchedWearer, now: Long, onAck: (Long) -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text(
             listOf(
-                w.lastHeartbeat?.let { "Terakhir ada kabar ${ago(it, now)}" } ?: "Belum ada kabar",
+                w.lastHeartbeat?.let { "Data terakhir diterima ${ago(it, now)}" } ?: "Belum ada data yang diterima",
                 w.lastCheckin?.let { "laporan harian terakhir ${ago(it.occurredAt, now)}" } ?: "belum ada laporan harian",
             ).joinToString(" · "),
             color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
@@ -306,7 +306,7 @@ private fun WearerCard(w: WatchedWearer, now: Long, onAck: (Long) -> Unit) {
             )
         } else {
             Spacer(Modifier.height(8.dp))
-            Text(if (w.events.isEmpty()) "Belum ada." else "Tidak ada pada periode ini.", color = AppTheme.extra.muted)
+            Text(if (w.events.isEmpty()) "Belum ada." else "Tidak ada kejadian pada periode ini.", color = AppTheme.extra.muted)
         }
         val today = localDay(now)
         var lastDay: LocalDate? = null

@@ -64,7 +64,7 @@ class AlarmActivity : ComponentActivity() {
                         onClick = { caregiver.acknowledge(id); finish() },
                         modifier = Modifier.fillMaxWidth().height(64.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Tokens.Wrong, contentColor = Tokens.AccentText),
-                    ) { Text("Konfirmasi — saya tangani", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text("Konfirmasi — akan saya tangani", style = MaterialTheme.typography.titleMedium) }
                 }
             }
         }

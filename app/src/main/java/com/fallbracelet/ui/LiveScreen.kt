@@ -63,8 +63,8 @@ fun LiveScreen(vm: AppViewModel) {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Alirkan akselerometer", style = MaterialTheme.typography.titleMedium)
-                        Text("Lebih boros baterai — matikan setelah pengujian.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Alirkan data akselerometer", style = MaterialTheme.typography.titleMedium)
+                        Text("Menggunakan lebih banyak daya baterai — nonaktifkan setelah pengujian selesai.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(
                         checked = streaming,
@@ -93,7 +93,7 @@ fun LiveScreen(vm: AppViewModel) {
                 SectionLabel("Rekam percobaan")
                 OutlinedTextField(
                     value = label, onValueChange = { label = it },
-                    label = { Text("Label, mis. jatuh_depan_kiri") },
+                    label = { Text("Label, misalnya jatuh_depan_kiri") },
                     singleLine = true, enabled = recording == null,
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -58,8 +58,8 @@ class HistoryViewTest {
 
     @Test fun agoMatchesTheWebWording() {
         assertEquals("baru saja", ago(now - 30_000, now))
-        assertEquals("5 menit lalu", ago(now - 5 * 60_000, now))
-        assertEquals("3 jam lalu", ago(now - 3 * 3_600_000, now))
-        assertEquals("2 hari lalu", ago(now - 2 * 86_400_000, now))
+        assertEquals("5 menit yang lalu", ago(now - 5 * 60_000, now))
+        assertEquals("3 jam yang lalu", ago(now - 3 * 3_600_000, now))
+        assertEquals("2 hari yang lalu", ago(now - 2 * 86_400_000, now))
     }
 }

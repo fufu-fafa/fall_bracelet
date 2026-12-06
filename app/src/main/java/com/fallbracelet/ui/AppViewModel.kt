@@ -82,7 +82,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveConfig(c: BraceletConfig) = viewModelScope.launch {
         val ok = m.connection.writeConfig(c)
         if (ok) m.settings.setWearerName(c.wearerName)
-        _saveResult.value = if (ok) "Tersimpan di gelang" else "Tidak bisa menjangkau gelang"
+        _saveResult.value = if (ok) "Tersimpan di gelang" else "Gelang tidak dapat dijangkau"
     }
 
     fun clearSaveResult() { _saveResult.value = null }
@@ -112,7 +112,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _finding.value = true
         val found = m.finder.findNow()
         _finding.value = false
-        _relayMessage.value = if (found == null) "Relay tidak ditemukan di WiFi ini. Apakah Pi ada di jaringan yang sama?" else null
+        _relayMessage.value = if (found == null) "Relay tidak ditemukan pada jaringan WiFi ini. Pastikan Raspberry Pi terhubung ke jaringan yang sama." else null
         if (found != null) m.syncNow()
     }
 
@@ -151,7 +151,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun link(url: String, code: String, name: String) = viewModelScope.launch {
         _linkResult.value = cg.link(url, code, name).fold({ "Tertaut ke $it" }, {
-            if ((it as? RelayException)?.status == 404) "Kode salah atau sudah kedaluwarsa. Minta kode baru."
+            if ((it as? RelayException)?.status == 404) "Kode salah atau sudah kedaluwarsa. Silakan minta kode baru."
             else "Gagal menautkan: ${it.message}"
         })
     }
