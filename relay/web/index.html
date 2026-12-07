@@ -3,91 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
-<title>FallBracelet Pendamping</title>
+<meta name="theme-color" content="#0c0f14">
+<title>FallSafe Pendamping</title>
 <!-- Caregiver mode in a browser, served by the relay. Same API as the app: link with an invite
      code, keep the live stream open, ring on FALL/SOS, Acknowledge. A browser can't wake a locked
      phone, so the page has to stay open: it rings, vibrates and notifies while it is. -->
 <style>
+  /* FallSafe design system: dark, calm until it matters. Red only for FALL, SOS and 119. */
   :root {
-    --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #8d96a0; --border: #30363d;
-    --accent: #4f8cff; --ok: #3fb950; --ok-bg: #12261e; --bad: #f85149; --bad-bg: #2d1416;
+    --bg: #0c0f14; --card: #161b22; --line: #30363d;
+    --text: #e6edf3; --soft: #c9d1d9; --muted: #8d96a0;
+    --accent: #4f8cff; --on-accent: #0c0f14; --accent-soft: rgba(79, 140, 255, .14);
+    --ok: #3fb950; --ok-soft: rgba(63, 185, 80, .14);
+    --bad: #f85149; --bad-soft: rgba(248, 81, 73, .14);
+    --warn: #f2c14e; --warn-soft: rgba(242, 193, 78, .14);
+    --radius: 14px; --gutter: 18px; --touch-min: 48px; --touch-elder: 64px;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 0 16px 32px;
-         max-width: 640px; margin: 0 auto; }
-  h1 { font-size: 28px; margin: 24px 0 2px; }
-  .sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
-  .label { text-transform: uppercase; letter-spacing: .06em; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
-  .row { display: flex; align-items: center; gap: 10px; }
+  body { font: 16px/1.55 var(--font-sans); font-variant-numeric: tabular-nums;
+         padding: 0 var(--gutter) 32px; max-width: 640px; margin: 0 auto; }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+  .bar { display: flex; align-items: center; gap: 10px; height: 56px; }
+  .bar svg { width: 26px; height: 26px; flex: none; }
+  .bar b { font-size: 18px; letter-spacing: -.01em; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 600; color: var(--accent); margin: 0 0 12px; }
+  h1 { font-size: 28px; line-height: 1.1; letter-spacing: -.01em; font-weight: 700; margin: 12px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .grow { flex: 1; min-width: 0; }
   .muted { color: var(--muted); }
+  .soft { color: var(--soft); }
   .small { font-size: 13px; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
-  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
-          color: var(--muted); background: var(--border); }
-  .pill.ok { color: var(--ok); background: var(--ok-bg); }
-  .pill.bad { color: var(--bad); background: var(--bad-bg); }
-  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
-  input { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border);
-          border-radius: 10px; padding: 12px; }
-  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  #code { font-size: 24px; letter-spacing: .3em; text-align: center; font-family: ui-monospace, Menlo, monospace; }
-  button { font: inherit; font-weight: 600; border-radius: 10px; padding: 12px 16px; cursor: pointer; width: 100%;
-           border: 1px solid var(--border); background: transparent; color: var(--text); margin-top: 8px; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button:disabled { opacity: .45; cursor: default; }
-  button.inline { width: auto; padding: 6px 14px; margin-top: 6px; }
-  .msg { margin-top: 8px; font-size: 14px; }
-  .msg.bad { color: var(--bad); } .msg.ok { color: var(--ok); }
-  .wearer h2 { font-size: 22px; margin: 0; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
-  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
-  .stat b { display: block; font-size: 18px; }
-  .stat span { font-size: 12px; color: var(--muted); }
-  .battery { height: 6px; background: var(--border); border-radius: 3px; margin-top: 6px; overflow: hidden; }
-  .battery i { display: block; height: 100%; background: var(--ok); }
-  .ev { padding: 10px 0; border-top: 1px solid var(--border); }
-  .ev:first-of-type { border-top: 0; }
-  .tabs { display: flex; gap: 6px; margin: 4px 0 8px; }
-  .tabs button { width: auto; flex: 1; margin: 0; padding: 6px 0; font-size: 14px; }
-  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .pager { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-  .pager button { width: 44px; margin: 0; padding: 6px 0; }
-  .pager b { flex: 1; text-align: center; font-size: 15px; }
-  .day { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 0; }
-  .ev .seen { color: var(--ok); font-size: 13px; }
-  .banner { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
-  .banner button { border-color: var(--bad); color: var(--bad); }
+  .mono { font-family: var(--font-mono); font-size: 14px; color: var(--soft); word-break: break-all; }
 
-  /* Full-screen alarm, the browser stand-in for the app's AlarmActivity. */
-  #alarm { position: fixed; inset: 0; background: #b3121b; color: #fff; display: none; flex-direction: column;
-           justify-content: center; align-items: center; text-align: center; padding: 24px; z-index: 10;
-           animation: flash 1s steps(2) infinite; }
+  /* Chips always carry a dot, so state never relies on colour alone. */
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
+          line-height: 1.4; white-space: nowrap; color: var(--soft); border: 1px solid var(--line); }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .chip.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(63, 185, 80, .35); }
+  .chip.bad { color: var(--bad); background: var(--bad-soft); border-color: rgba(248, 81, 73, .35); }
+  .chip.warn { color: var(--warn); background: var(--warn-soft); border-color: rgba(242, 193, 78, .35); }
+  .chip.info { color: var(--accent); background: var(--accent-soft); border-color: rgba(79, 140, 255, .35); }
+  .chip.ok::before { background: var(--ok); } .chip.bad::before { background: var(--bad); }
+  .chip.warn::before { background: var(--warn); } .chip.info::before { background: var(--accent); }
+
+  label { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
+  input { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--muted);
+          border-radius: var(--radius); padding: 12px 14px; min-height: var(--touch-min); }
+  input:focus { outline: 3px solid var(--text); outline-offset: 2px; border-color: var(--accent); }
+  #code { font-size: 26px; letter-spacing: .3em; text-align: center; font-family: var(--font-mono); }
+  button, .btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: var(--radius); padding: 12px 18px; cursor: pointer;
+           width: 100%; min-height: var(--touch-min); border: 1px solid var(--muted); background: transparent; color: var(--text);
+           margin-top: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button:disabled { opacity: .35; cursor: default; }
+  button.inline { width: auto; margin-top: 8px; }
+  .msg { margin-top: 10px; font-size: 14px; }
+  .msg.bad { color: var(--bad); } .msg.ok { color: var(--ok); }
+
+  .wearer h2 { font-size: 28px; line-height: 1.1; letter-spacing: -.01em; margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 12px; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+  .stat span, .th { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .stat b { display: block; font-size: 15px; margin-top: 4px; }
+  .stat span { overflow: hidden; text-overflow: ellipsis; }
+  .meter { height: 6px; background: var(--line); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .meter i.low { background: var(--warn); }
+  .ev { padding: 12px 0; border-top: 1px solid var(--line); }
+  .ev:first-of-type { border-top: 0; }
+  .ev .txt { color: var(--soft); margin-top: 6px; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+  .tabs button { width: auto; flex: 1; margin: 0; border-radius: 999px; color: var(--soft); }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .pager { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .pager button { width: 48px; margin: 0; border-radius: 999px; padding: 0; }
+  .pager b { flex: 1; text-align: center; font-size: 14px; }
+  .day { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 500; color: var(--muted); margin: 16px 0 0; }
+  .ev .seen { color: var(--ok); font-size: 13px; margin-top: 4px; }
+
+  .banner { display: flex; gap: 12px; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; border: 1px solid; }
+  .banner svg { width: 22px; height: 22px; flex: none; }
+  .banner .t { font-weight: 600; }
+  .banner .b { color: var(--soft); font-size: 14px; margin-top: 4px; }
+  .banner.info { background: var(--accent-soft); border-color: rgba(79, 140, 255, .45); color: var(--accent); }
+  .banner.warn { background: var(--warn-soft); border-color: rgba(242, 193, 78, .45); color: var(--warn); }
+  .banner[hidden] { display: none; }
+
+  /* Full-screen alarm, the browser stand-in for the app's AlarmActivity. It does not animate. */
+  #alarm { position: fixed; inset: 0; background: var(--bg); border: 4px solid var(--bad); color: var(--text); display: none;
+           flex-direction: column; justify-content: center; padding: 32px 24px; z-index: 10; }
   #alarm.on { display: flex; }
-  #alarm h2 { font-size: 44px; margin: 0; }
-  #alarm p { font-size: 20px; margin: 8px 0; max-width: 520px; }
-  #alarm button { background: #fff; color: #b3121b; border: 0; font-size: 22px; padding: 18px; max-width: 420px; margin-top: 24px; }
-  #alarm .more { color: #ffd7d9; font-size: 15px; }
-  @keyframes flash { 50% { background: #7a0c12; } }
-  @media (prefers-reduced-motion: reduce) { #alarm { animation: none; } }
+  #alarm .inner { width: 100%; max-width: 520px; margin: 0 auto; }
+  #alarm .kicker { display: flex; align-items: center; gap: 8px; color: var(--bad); text-transform: uppercase;
+                   letter-spacing: .14em; font-size: 14px; font-weight: 600; }
+  #alarm .kicker svg { width: 22px; height: 22px; }
+  #alarm h2 { font-size: 40px; line-height: .95; letter-spacing: -.02em; margin: 16px 0; }
+  #alarm p { font-size: 18px; margin: 0 0 8px; color: var(--soft); }
+  #alarm .more { color: var(--muted); font-size: 14px; }
+  #alarm button, #alarm .btn { font-size: 18px; min-height: var(--touch-elder); margin-top: 12px; border: 0; }
+  #alarm #ackBtn { background: var(--accent); color: var(--on-accent); margin-top: 28px; }
+  #alarm .call { background: var(--bad); color: var(--on-accent); }
+  #alarm .call svg { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
+<header class="bar"><svg viewBox="26 26 56 56" aria-hidden="true"><circle cx="54" cy="54" r="24" fill="none" stroke="#4f8cff" stroke-width="5"/><path d="M36 56h9l5-12 7 22 5-10h10" fill="none" stroke="#e6edf3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>FallSafe</b></header>
+<p class="eyebrow" style="margin-top:12px">Keluarga</p>
 <h1>Pendamping</h1>
 <p class="sub" id="who"></p>
 
-<div id="sound" class="card banner" hidden>
-  <div>Ketuk sekali agar halaman ini dapat berbunyi saat ada alarm. Biarkan halaman tetap terbuka dan layar menyala.</div>
-  <button id="soundBtn">Nyalakan suara alarm</button>
+<div id="sound" class="banner info" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  <div class="grow">
+    <div class="t">Suara alarm belum aktif</div>
+    <div class="b">Ketuk sekali agar halaman ini dapat berbunyi saat ada alarm. Biarkan halaman tetap terbuka dan layar menyala.</div>
+    <button id="soundBtn" class="primary">Nyalakan suara alarm</button>
+  </div>
 </div>
 
 <div id="status" class="card" hidden>
   <div class="row">
-    <div class="grow"><p class="label">Relay</p><div class="mono" id="relay"></div></div>
-    <span class="pill" id="live">Mati</span>
+    <div class="grow"><p class="eyebrow">Relay</p><div class="mono" id="relay"></div></div>
+    <span class="chip" id="live">Mati</span>
   </div>
   <div class="msg bad" id="streamErr"></div>
   <div class="muted small" id="caps"></div>
@@ -96,12 +140,12 @@
 <div id="wearers"></div>
 
 <div id="link" class="card" hidden>
-  <p class="label">Tautkan ke pemakai</p>
-  <div class="muted">Di ponsel pemakai: Pengaturan → Undang pendamping. Masukkan kode 6 digit di sini.</div>
+  <p class="eyebrow">Tautkan ke pemakai</p>
+  <div class="soft">Di ponsel pemakai: Pengaturan → Undang pendamping. Masukkan kode 6 digit di sini.</div>
   <form id="linkForm" autocomplete="off">
     <label for="code">Kode undangan</label>
     <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000">
-    <label for="name">Nama Anda (tampil sebagai "Dilihat oleh …")</label>
+    <label for="name">Nama Anda (tampil sebagai "Ditangani oleh …")</label>
     <input id="name" maxlength="40">
     <button class="primary" id="linkBtn" disabled>Tautkan</button>
     <button type="button" id="cancelLink" hidden>Batal</button>
@@ -112,13 +156,17 @@
 <button id="another" hidden>Tautkan pemakai lain</button>
 <button id="signout" hidden>Keluar dari browser ini</button>
 
-<div id="alarm" role="alertdialog" aria-live="assertive">
-  <h2 id="alarmTitle">JATUH</h2>
-  <p id="alarmWho"></p>
-  <p id="alarmMsg"></p>
-  <p class="more" id="alarmMore"></p>
-  <p class="more" id="alarmMute" hidden>Suara nonaktif: ketuk di mana saja di luar tombol untuk mengaktifkannya.</p>
-  <button id="ackBtn">Konfirmasi</button>
+<div id="alarm" role="alertdialog" aria-live="assertive" aria-labelledby="alarmTitle">
+  <div class="inner">
+    <div class="kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span id="alarmKicker">FALL</span></div>
+    <h2 id="alarmTitle"></h2>
+    <p id="alarmMsg"></p>
+    <p class="more" id="alarmMore"></p>
+    <p class="more">Peringatan dikirim ulang tiap 2 menit hingga ada yang menanggapi.</p>
+    <p class="more" id="alarmMute" hidden>Suara nonaktif. Ketuk di mana saja di luar tombol untuk mengaktifkannya.</p>
+    <button id="ackBtn">Saya tangani</button>
+    <a class="btn call" href="tel:119"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Telepon 119</a>
+  </div>
 </div>
 
 <script>
@@ -131,6 +179,8 @@ const LABELS = { FALL: 'Jatuh', SOS: 'SOS', LOW_BATTERY: 'Baterai lemah', OFF: '
                  CANCELLED: 'Alarm dibatalkan', ON: 'Dinyalakan', TEST: 'Uji' };
 const STATES = { OFF: 'Mati', MONITORING: 'Memantau', IDLE: 'Tidur', COUNTDOWN: 'Hitung mundur jatuh', SENDING_ALERT: 'Mengirim peringatan' };
 const LOCALE = 'id-ID';
+// FALL / SOS in bad; device problems in warn; resolved and routine in ok.
+const TONES = { FALL: 'bad', SOS: 'bad', LOW_BATTERY: 'warn', OFF: 'warn', CHECKIN: 'ok', CANCELLED: 'ok', ON: 'ok', TEST: 'info' };
 const ALARMS = new Set(['FALL', 'SOS']);
 const RING_WINDOW_MS = 30 * 60_000; // ring for unacknowledged alarms this recent, e.g. after reopening the page
 
@@ -165,8 +215,8 @@ async function loadDashboard() {
 
 function setLive(state, err = '') {
   const el = $('live');
-  el.textContent = { live: 'Langsung', connecting: 'Menghubungkan kembali…', off: 'Mati' }[state];
-  el.className = 'pill ' + ({ live: 'ok', off: 'bad' }[state] || '');
+  el.textContent = { live: 'Langsung', connecting: 'Menghubungkan…', off: 'Terputus' }[state];
+  el.className = 'chip ' + ({ live: 'ok', off: 'warn' }[state] || '');
   $('streamErr').textContent = err;
 }
 
@@ -242,16 +292,16 @@ function maybeRing(e) {
   const known = ringing.find((x) => x.id === e.id);
   if (known) { if (e.escalated) Object.assign(known, e); return; }
   ringing.push(e);
-  notify(`${LABELS[e.type]} — ${e.wearerName}`, e.message || 'Silakan buka halaman ini dan berikan konfirmasi.', 'event-' + e.id);
+  notify(`${e.type} · ${e.wearerName}`, e.message || 'Buka halaman ini dan tekan Saya tangani.', 'event-' + e.id);
   updateAlarm();
 }
 
 function updateAlarm() {
   const e = ringing[0];
   $('alarm').classList.toggle('on', !!e);
-  if (!e) { siren.stop(); document.title = 'FallBracelet Pendamping'; return; }
-  $('alarmTitle').textContent = e.type === 'SOS' ? 'SOS' : 'JATUH';
-  $('alarmWho').textContent = `${e.wearerName} · ${new Date(e.occurredAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`;
+  if (!e) { siren.stop(); document.title = 'FallSafe Pendamping'; return; }
+  $('alarmKicker').textContent = `${e.type === 'SOS' ? 'SOS' : 'FALL'} · ${time(e.occurredAt)}`;
+  $('alarmTitle').textContent = e.type === 'SOS' ? `${e.wearerName} menekan SOS` : `${e.wearerName} jatuh`;
   $('alarmMsg').textContent = e.message || '';
   $('alarmMore').textContent = [
     e.impactG ? `Benturan ${Number(e.impactG).toFixed(1)} g` : '',
@@ -260,8 +310,8 @@ function updateAlarm() {
   ].filter(Boolean).join(' · ');
   $('alarmMute').hidden = siren.ready;
   $('ackBtn').disabled = false;
-  $('ackBtn').textContent = 'Konfirmasi';
-  document.title = `⚠ ${LABELS[e.type] || e.type} — ${e.wearerName}`;
+  $('ackBtn').textContent = 'Saya tangani';
+  document.title = `${e.type} · ${e.wearerName}`;
   siren.start();
 }
 
@@ -277,7 +327,7 @@ async function acknowledge(id, btn) {
     updateAlarm();
     render();
   } catch (err) {
-    if (btn) { btn.disabled = false; btn.textContent = `Coba konfirmasi kembali (${err.message})`; }
+    if (btn) { btn.disabled = false; btn.textContent = `Coba lagi (${err.message})`; }
   }
 }
 
@@ -350,25 +400,24 @@ function wearerHtml(w) {
     const day = new Date(e.occurredAt).toDateString();
     const heading = v.mode !== 'day' && day !== lastDay ? `<p class="day">${dayName(e.occurredAt)}</p>` : '';
     lastDay = day;
-    const cls = ALARMS.has(e.type) ? 'bad' : (e.type === 'CHECKIN' || e.type === 'CANCELLED') ? 'ok' : '';
     const tail = e.ackedAt
-      ? `<div class="seen">Dilihat oleh ${esc(e.ackedBy)} ${ago(e.ackedAt)}</div>`
-      : (ALARMS.has(e.type) || e.type === 'TEST') ? `<button class="inline" data-ack="${e.id}">Konfirmasi</button>` : '';
-    return `${heading}<div class="ev"><div class="row"><span class="pill ${cls}">${esc(LABELS[e.type] || e.type)}</span>
+      ? `<div class="seen">Ditangani oleh ${esc(e.ackedBy)} ${ago(e.ackedAt)}</div>`
+      : (ALARMS.has(e.type) || e.type === 'TEST') ? `<button class="inline primary" data-ack="${e.id}">Saya tangani</button>` : '';
+    return `${heading}<div class="ev"><div class="row"><span class="chip ${TONES[e.type] || ''}">${esc(ALARMS.has(e.type) ? e.type : LABELS[e.type] || e.type)}</span>
       <span class="muted small">${v.mode === 'day' ? time(e.occurredAt) : when(e.occurredAt)}</span></div>
-      ${e.message ? `<div>${esc(e.message)}</div>` : ''}${tail}</div>`;
+      ${e.message ? `<div class="txt">${esc(e.message)}</div>` : ''}${tail}</div>`;
   }).join('');
   return `<div class="card wearer">
     <div class="row"><h2 class="grow">${esc(w.name)}</h2>
-      ${w.offline ? '<span class="pill bad">Ponsel tidak terhubung</span>' : w.lastHeartbeat ? '<span class="pill ok">Terhubung</span>' : '<span class="pill">Belum ada sinyal</span>'}</div>
+      ${w.offline ? '<span class="chip warn">Ponsel tidak terhubung</span>' : w.lastHeartbeat ? '<span class="chip ok">Terhubung</span>' : '<span class="chip">Belum ada sinyal</span>'}</div>
     <div class="stats">
       <div class="stat"><span>Gelang</span><b>${bracelet}</b></div>
       <div class="stat"><span>Status</span><b>${esc(STATES[s.state] || (s.state || '—').toLowerCase().replace(/_/g, ' '))}</b></div>
       <div class="stat"><span>Baterai</span><b>${lastBattery != null ? lastBattery + '%' : '—'}</b>
-        ${lastBattery != null ? `<div class="battery"><i style="width:${Math.max(0, Math.min(100, lastBattery))}%;${lastBattery <= 20 ? 'background:var(--bad)' : ''}"></i></div>` : ''}</div>
+        ${lastBattery != null ? `<div class="meter"><i class="${lastBattery <= 20 ? 'low' : ''}" style="width:${Math.max(0, Math.min(100, lastBattery))}%"></i></div>` : ''}</div>
     </div>
     <div class="muted small">${w.lastHeartbeat ? `Data terakhir diterima ${ago(w.lastHeartbeat)}` : 'Belum ada data yang diterima'} · ${checkin ? `laporan harian terakhir ${ago(checkin.occurredAt)}` : 'belum ada laporan harian'}</div>
-    <p class="label" style="margin-top:14px">Riwayat</p>
+    <p class="eyebrow" style="margin-top:20px">Riwayat</p>
     <div class="tabs">${['day', 'week', 'all'].map((m) =>
       `<button class="${v.mode === m ? 'on' : ''}" data-view="${w.id}:${m}">${{ day: 'Hari', week: 'Minggu', all: 'Semua' }[m]}</button>`).join('')}</div>
     ${v.mode !== 'all' ? `<div class="pager"><button data-step="${w.id}:-1" aria-label="Sebelumnya">‹</button>
@@ -417,7 +466,7 @@ function render() {
   if (!linked) { $('wearers').innerHTML = ''; return; }
   $('wearers').innerHTML = wearers.size
     ? [...wearers.values()].map(wearerHtml).join('')
-    : '<div class="card muted">Anda belum mengikuti pemakai mana pun.</div>';
+    : '<div class="card muted">Anda belum mengikuti lansia mana pun.</div>';
   if (!$('name').value) $('name').value = me;
 }
 

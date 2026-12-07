@@ -2,7 +2,6 @@ package com.fallbracelet.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fallbracelet.ble.BraceletConfig
 import com.fallbracelet.ble.Command
 import com.fallbracelet.ble.LinkState
@@ -42,6 +40,7 @@ import com.fallbracelet.data.AppMode
 import com.fallbracelet.ui.theme.AppTheme
 import com.fallbracelet.ui.theme.Mono
 import com.fallbracelet.ui.theme.Tokens
+import com.fallbracelet.ui.theme.Type
 
 @Composable
 fun SettingsScreen(vm: AppViewModel) {
@@ -52,31 +51,13 @@ fun SettingsScreen(vm: AppViewModel) {
     val connected = link == LinkState.CONNECTED
 
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        ScreenTitle("Pengaturan")
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenTitle("Pengaturan", eyebrow = "Gelang dan keluarga")
+        Column(Modifier.padding(horizontal = Tokens.Gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BraceletSettings(config, connected, saveResult, onSave = vm::saveConfig, onShown = vm::clearSaveResult)
 
             CaregiversCard(vm)
 
-            Card {
-                SectionLabel("Peringatan di luar jangkauan")
-                Text("Berikan peringatan apabila gelang tidak terhubung selama:", color = AppTheme.extra.muted)
-                Spacer(Modifier.height(8.dp))
-                // Wraps onto a second line on narrow screens instead of cutting the last options off.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0 to "Tidak pernah", 15 to "15 menit", 30 to "30 menit", 60 to "1 jam", 120 to "2 jam").forEach { (min, text) ->
-                        FilterChip(
-                            selected = settings.offlineAlertMin == min,
-                            onClick = { vm.setOfflineAlert(min) },
-                            label = { Text(text) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Tokens.Accent,
-                                selectedLabelColor = Tokens.AccentText,
-                            ),
-                        )
-                    }
-                }
-            }
+            OfflineAlertCard(settings.offlineAlertMin, vm::setOfflineAlert)
 
             DeviceActions(vm, connected, settings.deviceName, settings.deviceAddress)
             Spacer(Modifier.height(16.dp))
@@ -101,7 +82,7 @@ private fun BraceletSettings(
     Card {
         SectionLabel("Di gelang")
         if (!connected) {
-            Text("Hubungkan ke gelang untuk mengubah pengaturan ini.", color = AppTheme.extra.muted)
+            Text("Hubungkan ke gelang untuk mengubah pengaturan ini.", color = Tokens.Muted)
             Spacer(Modifier.height(8.dp))
         }
         OutlinedTextField(
@@ -112,16 +93,17 @@ private fun BraceletSettings(
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Waktu pembatalan", modifier = Modifier.weight(1f))
-            Text("$countdown detik", fontFamily = Mono)
+            Text("$countdown detik", style = Type.Code, color = Tokens.Text)
         }
         Slider(
             value = countdown.toFloat(), onValueChange = { countdown = it.toInt() },
             valueRange = 5f..60f, steps = 10, enabled = connected,
-            colors = SliderDefaults.colors(thumbColor = Tokens.Accent, activeTrackColor = Tokens.Accent),
+            colors = SliderDefaults.colors(thumbColor = Tokens.Accent, activeTrackColor = Tokens.Accent, inactiveTrackColor = Tokens.Line, activeTickColor = Tokens.OnAccent, inactiveTickColor = Tokens.Muted),
         )
-        Text("Waktu yang lebih lama mengurangi peringatan palsu, tetapi bantuan akan datang lebih lambat.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+        Text("Waktu yang lebih lama mengurangi peringatan palsu, tetapi bantuan akan datang lebih lambat.", color = Tokens.Muted, style = Type.Caption)
         Spacer(Modifier.height(12.dp))
         Text("Waktu laporan harian")
+        Spacer(Modifier.height(8.dp)) // space-2 between a field label and its fields
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = hour, onValueChange = { hour = it.filter(Char::isDigit).take(2) },
@@ -136,7 +118,7 @@ private fun BraceletSettings(
             )
         }
         Spacer(Modifier.height(12.dp))
-        Button(
+        PrimaryButton(
             onClick = {
                 onSave(
                     c.copy(
@@ -151,7 +133,7 @@ private fun BraceletSettings(
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Simpan ke gelang") }
         if (saveResult != null) {
-            Text(saveResult, color = if (saveResult.startsWith("Tersimpan")) Tokens.Correct else Tokens.Wrong)
+            Text(saveResult, color = if (saveResult.startsWith("Tersimpan")) Tokens.Ok else Tokens.Bad)
             LaunchedEffect(saveResult) {
                 kotlinx.coroutines.delay(3_000)
                 onShown()
@@ -165,20 +147,23 @@ private fun DeviceActions(vm: AppViewModel, connected: Boolean, name: String?, a
     var confirm by remember { mutableStateOf<String?>(null) }
     Card {
         SectionLabel("Perangkat")
-        Text(name ?: "Gelang", style = MaterialTheme.typography.titleMedium)
-        Text(address ?: "", color = AppTheme.extra.muted, fontFamily = Mono, style = MaterialTheme.typography.bodySmall)
+        Text(name ?: "Gelang", style = Type.Title)
+        Spacer(Modifier.height(4.dp)) // space-1 between a title and its caption
+        Text(address ?: "", color = Tokens.Muted, fontFamily = Mono, style = Type.Caption)
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { confirm = "off" }, enabled = connected, modifier = Modifier.fillMaxWidth()) {
-            Text("Matikan gelang")
-        }
-        OutlinedButton(onClick = { confirm = "history" }, modifier = Modifier.fillMaxWidth()) {
-            Text("Hapus riwayat kejadian")
-        }
-        OutlinedButton(onClick = { confirm = "forget" }, modifier = Modifier.fillMaxWidth()) {
-            Text("Lupakan gelang ini", color = Tokens.Wrong)
-        }
-        OutlinedButton(onClick = { confirm = "caregiver" }, modifier = Modifier.fillMaxWidth()) {
-            Text("Gunakan ponsel ini sebagai pendamping")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecondaryButton(onClick = { confirm = "off" }, enabled = connected, modifier = Modifier.fillMaxWidth()) {
+                Text("Matikan gelang")
+            }
+            SecondaryButton(onClick = { confirm = "history" }, modifier = Modifier.fillMaxWidth()) {
+                Text("Hapus riwayat kejadian")
+            }
+            SecondaryButton(onClick = { confirm = "forget" }, modifier = Modifier.fillMaxWidth()) {
+                Text("Lupakan gelang ini", color = Tokens.Bad)
+            }
+            SecondaryButton(onClick = { confirm = "caregiver" }, modifier = Modifier.fillMaxWidth()) {
+                Text("Gunakan ponsel ini sebagai pendamping")
+            }
         }
     }
 
@@ -196,9 +181,11 @@ private fun DeviceActions(vm: AppViewModel, connected: Boolean, name: String?, a
     AlertDialog(
         onDismissRequest = { confirm = null },
         containerColor = Tokens.Card,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.Radius),
+        titleContentColor = Tokens.Text,
         title = { Text(title) },
-        text = { Text(body, color = AppTheme.extra.muted) },
-        confirmButton = { TextButton(onClick = { action(); confirm = null }) { Text("Ya, lanjutkan", color = Tokens.Wrong) } },
+        text = { Text(body, color = Tokens.Muted) },
+        confirmButton = { TextButton(onClick = { action(); confirm = null }) { Text("Ya, lanjutkan", color = Tokens.Bad) } },
         dismissButton = { TextButton(onClick = { confirm = null }) { Text("Batal") } },
     )
 }
@@ -218,35 +205,35 @@ private fun CaregiversCard(vm: AppViewModel) {
         SectionLabel("Pendamping")
         Text(
             "Pendamping yang tertaut menerima alarm di aplikasi FallBracelet pada ponsel mereka sendiri, melalui relay di Raspberry Pi.",
-            color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
+            color = Tokens.Muted, style = Type.Caption,
         )
         Spacer(Modifier.height(12.dp))
         caregivers.forEach { c ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(c.name)
-                    Text("Ditautkan ${relativeTime(c.linkedAt)}", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Ditautkan ${relativeTime(c.linkedAt)}", color = Tokens.Muted, style = Type.Caption)
                 }
-                TextButton(onClick = { vm.removeCaregiver(c.id) }) { Text("Hapus", color = Tokens.Wrong) }
+                TextButton(onClick = { vm.removeCaregiver(c.id) }) { Text("Hapus", color = Tokens.Bad) }
             }
         }
         if (caregivers.isEmpty() && settings.wearerToken != null) Text("Belum ada pendamping yang tertaut.")
         Spacer(Modifier.height(8.dp))
-        Button(onClick = vm::newInvite, enabled = settings.relayUrl.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        PrimaryButton(onClick = vm::newInvite, enabled = settings.relayUrl.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text("Undang pendamping")
         }
         invite?.let { inv ->
             if (inv.expiresAt > System.currentTimeMillis()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Kode undangan", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
-                Text(inv.code.chunked(3).joinToString(" "), style = MaterialTheme.typography.headlineMedium, fontFamily = Mono)
+                Text("Kode undangan", color = Tokens.Muted, style = Type.Caption)
+                Text(inv.code.chunked(3).joinToString(" "), style = Type.Stat.copy(fontFamily = Mono, letterSpacing = 4.sp), color = Tokens.Accent)
                 Text(
                     "Di ponsel pendamping, pilih \"Saya pendamping\" lalu masukkan kode ini. Kode ini hanya dapat digunakan satu kali dan akan kedaluwarsa ${relativeTime(inv.expiresAt)}.",
-                    color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
+                    color = Tokens.Muted, style = Type.Caption,
                 )
             }
         }
-        message?.let { Text(it, color = Tokens.Wrong) }
+        message?.let { Text(it, color = Tokens.Bad) }
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = url, onValueChange = { url = it },
@@ -254,10 +241,11 @@ private fun CaregiversCard(vm: AppViewModel) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
         val finding by vm.finding.collectAsState()
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = vm::findRelay, enabled = !finding) { Text(if (finding) "Mencari…" else "Cari relay di WiFi ini") }
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecondaryButton(onClick = vm::findRelay, enabled = !finding, modifier = Modifier.fillMaxWidth()) { Text(if (finding) "Mencari…" else "Cari relay di WiFi ini") }
             if (url.trim() != settings.relayUrl) {
-                OutlinedButton(onClick = { vm.setRelayUrl(url) }) { Text("Simpan") }
+                PrimaryButton(onClick = { vm.setRelayUrl(url) }, modifier = Modifier.fillMaxWidth()) { Text("Simpan alamat relay") }
             }
         }
     }

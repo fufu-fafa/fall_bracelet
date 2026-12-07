@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0D1117</color>
+    <!-- FallSafe design system tokens -->
+    <color name="bg">#0C0F14</color>
     <color name="card">#161B22</color>
     <color name="accent">#4F8CFF</color>
+    <color name="icon_ground">#0D1117</color>
 </resources>

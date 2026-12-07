@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fallbracelet.manager
 import com.fallbracelet.ui.theme.AppTheme
 import com.fallbracelet.ui.theme.Tokens
+import com.fallbracelet.ui.theme.Type
 import kotlinx.coroutines.delay
 
 /** Something that stops alerts getting out, with the fix if the app can offer one. */
@@ -112,16 +113,16 @@ fun SetupWarnings(relay: RelayHealth?) {
     val problems = remember(tick, relay) { setupProblems(context, relay) }
     if (problems.isEmpty()) return
 
-    Card(background = Tokens.WrongBg, border = Tokens.Wrong) {
-        SectionLabel("Peringatan mungkin tidak terkirim")
-        problems.forEachIndexed { i, p ->
-            if (i > 0) Spacer(Modifier.height(10.dp))
-            Text(p.text, style = MaterialTheme.typography.bodyMedium)
+    Banner(Tone.Warn, "Peringatan mungkin tidak terkirim") {
+        problems.forEach { p ->
+            Spacer(Modifier.height(8.dp))
+            Text(p.text, style = Type.Label, color = Tokens.Soft)
             if (p.fix != null) {
-                OutlinedButton(onClick = { p.fix.invoke(context) }) { Text(p.fixLabel ?: "Perbaiki") }
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(onClick = { p.fix.invoke(context) }) { Text(p.fixLabel ?: "Perbaiki", style = Type.Label) }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text("Peringatan ini akan hilang dengan sendirinya setelah masalah diperbaiki.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(10.dp))
+        Text("Pesan ini hilang dengan sendirinya setelah masalah diperbaiki.", color = Tokens.Muted, style = Type.Caption)
     }
 }

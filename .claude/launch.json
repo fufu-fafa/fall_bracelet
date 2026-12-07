@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "relay",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["PORT=8799", "DB_PATH=/private/tmp/claude-502/s/147178988541/scratchpad/relay.db", "node", "--disable-warning=ExperimentalWarning", "relay/server.mjs"],
+      "port": 8799
+    }
+  ]
+}

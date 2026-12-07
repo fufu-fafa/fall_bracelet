@@ -44,6 +44,7 @@ import com.fallbracelet.ble.LinkState
 import com.fallbracelet.ui.theme.AppTheme
 import com.fallbracelet.ui.theme.Mono
 import com.fallbracelet.ui.theme.Tokens
+import com.fallbracelet.ui.theme.Type
 import java.io.File
 
 /** Raw-data view for tuning: live SVM against the default thresholds, plus labelled CSV recordings. */
@@ -58,34 +59,35 @@ fun LiveScreen(vm: AppViewModel) {
     var label by rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        ScreenTitle("Data langsung", "Magnitudo vektor sinyal, 100 Hz, 3 detik terakhir.")
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenTitle("Data langsung", "Magnitudo vektor sinyal, 100 Hz, 3 detik terakhir.", eyebrow = "Live")
+        Column(Modifier.padding(horizontal = Tokens.Gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Alirkan data akselerometer", style = MaterialTheme.typography.titleMedium)
-                        Text("Menggunakan lebih banyak daya baterai — nonaktifkan setelah pengujian selesai.", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Alirkan data akselerometer", style = Type.Title)
+                        Spacer(Modifier.height(4.dp)) // space-1: a title needs air before its caption
+                        Text("Menggunakan lebih banyak daya baterai — nonaktifkan setelah pengujian selesai.", color = Tokens.Muted, style = Type.Caption)
                     }
                     Switch(
                         checked = streaming,
                         onCheckedChange = vm::setStreaming,
                         enabled = link == LinkState.CONNECTED,
-                        colors = SwitchDefaults.colors(checkedTrackColor = Tokens.Accent),
+                        colors = SwitchDefaults.colors(checkedTrackColor = Tokens.Accent, checkedThumbColor = Tokens.OnAccent, uncheckedBorderColor = Tokens.Muted, uncheckedThumbColor = Tokens.Muted, uncheckedTrackColor = Tokens.Bg),
                     )
                 }
                 Spacer(Modifier.height(12.dp))
                 SvmChart(svm)
                 Spacer(Modifier.height(8.dp))
                 Row {
-                    Text("sekarang ", color = AppTheme.extra.muted)
-                    Text(svm.lastOrNull()?.let { "%.2f g".format(it) } ?: "—", fontFamily = Mono)
+                    Text("sekarang ", color = Tokens.Muted)
+                    Text(svm.lastOrNull()?.let { "%.2f g".format(it) } ?: "—", style = Type.Code, color = Tokens.Text)
                     Spacer(Modifier.weight(1f))
-                    Text("puncak ", color = AppTheme.extra.muted)
-                    Text(svm.maxOrNull()?.let { "%.2f g".format(it) } ?: "—", fontFamily = Mono)
+                    Text("puncak ", color = Tokens.Muted)
+                    Text(svm.maxOrNull()?.let { "%.2f g".format(it) } ?: "—", style = Type.Code, color = Tokens.Text)
                 }
                 Text(
                     "Garis: jatuh bebas 0.5 g · benturan 2.5 g · benturan tanpa jatuh bebas 3.5 g",
-                    color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall,
+                    color = Tokens.Muted, style = Type.Caption,
                 )
             }
 
@@ -99,16 +101,16 @@ fun LiveScreen(vm: AppViewModel) {
                 )
                 Spacer(Modifier.height(10.dp))
                 if (recording == null) {
-                    Button(
+                    PrimaryButton(
                         onClick = { if (!streaming) vm.setStreaming(true); vm.startRecording(label) },
                         enabled = link == LinkState.CONNECTED,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Mulai merekam") }
                 } else {
-                    Button(
+                    PrimaryButton(
                         onClick = vm::stopRecording,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Tokens.Wrong),
+                        color = Tokens.Bad,
                     ) { Text("Berhenti · ${recording!!.name}") }
                 }
             }
@@ -127,14 +129,14 @@ private fun SvmChart(values: FloatArray) {
     val maxG = 5f
     Canvas(
         Modifier.fillMaxWidth().height(180.dp)
-            .background(AppTheme.extra.codeBg, RoundedCornerShape(8.dp))
+            .background(Tokens.Bg, RoundedCornerShape(Tokens.Radius))
     ) {
         fun y(g: Float) = size.height * (1 - (g / maxG).coerceIn(0f, 1f))
         val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
-        listOf(0.5f to Tokens.Accent, 2.5f to Tokens.Wrong, 3.5f to Tokens.Wrong).forEach { (g, c) ->
+        listOf(0.5f to Tokens.Accent, 2.5f to Tokens.Bad, 3.5f to Tokens.Bad).forEach { (g, c) ->
             drawLine(c.copy(alpha = 0.6f), Offset(0f, y(g)), Offset(size.width, y(g)), 2f, pathEffect = dash)
         }
-        drawLine(Tokens.Border, Offset(0f, y(1f)), Offset(size.width, y(1f)), 1f)
+        drawLine(Tokens.Line, Offset(0f, y(1f)), Offset(size.width, y(1f)), 1f)
         if (values.size < 2) return@Canvas
         val step = size.width / (AppViewModel.WINDOW - 1)
         val x0 = size.width - (values.size - 1) * step
@@ -150,8 +152,8 @@ private fun RecordingRow(f: File, onDelete: () -> Unit) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(f.name, fontFamily = Mono, style = MaterialTheme.typography.bodySmall)
-            Text("${f.length() / 1024} KB", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+            Text(f.name, style = Type.Code, color = Tokens.Soft)
+            Text("${f.length() / 1024} KB", color = Tokens.Muted, style = Type.Caption)
         }
         IconButton(onClick = {
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", f)
@@ -160,6 +162,6 @@ private fun RecordingRow(f: File, onDelete: () -> Unit) {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(Intent.createChooser(send, f.name))
         }) { Icon(Icons.Filled.Share, "Bagikan", tint = Tokens.Accent) }
-        IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Hapus", tint = AppTheme.extra.muted) }
+        IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Hapus", tint = Tokens.Muted) }
     }
 }

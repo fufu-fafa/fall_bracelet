@@ -25,6 +25,7 @@ import java.util.Date
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import com.fallbracelet.INDONESIAN
+import com.fallbracelet.ui.theme.Type
 
 @Composable
 fun EventsScreen(vm: AppViewModel) {
@@ -35,46 +36,53 @@ fun EventsScreen(vm: AppViewModel) {
         if (list.firstVisibleItemIndex <= 1) list.animateScrollToItem(0)
     }
     Column {
-        ScreenTitle("Kejadian", "Semua yang dilaporkan gelang, terbaru di atas.")
+        ScreenTitle("Riwayat kejadian", "Semua yang dilaporkan gelang, terbaru di atas.", eyebrow = "Riwayat")
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = Tokens.Gutter, end = Tokens.Gutter, bottom = Tokens.Gutter),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (events.isEmpty()) item {
-                Card { Text("Belum ada kejadian. Tekan “Kirim peringatan uji” di Beranda untuk menguji seluruh alur dari awal hingga akhir.", color = AppTheme.extra.muted) }
+                Card { Text("Belum ada kejadian. Tekan “Kirim uji” di Beranda untuk menguji seluruh alur dari awal hingga akhir.", color = Tokens.Muted, style = Type.Body) }
             }
             items(events, key = { it.id }) { e -> Card { EventLine(e, full = true) } }
         }
     }
 }
 
+/** FALL / SOS in `bad`; device problems in `warn`; resolved and routine in `ok`. */
+fun eventTone(type: EventType) = when (type) {
+    EventType.FALL, EventType.SOS -> Tone.Bad
+    EventType.LOW_BATTERY, EventType.OFF -> Tone.Warn
+    EventType.CANCELLED, EventType.CHECKIN, EventType.ON -> Tone.Ok
+    EventType.TEST -> Tone.Info
+    else -> Tone.Neutral
+}
+
+/** Alarm types keep their uppercase code; the rest read as words. */
+fun eventChipText(type: EventType) = if (type.isAlarm) type.name else type.label
+
 @Composable
 fun EventLine(e: EventEntity, full: Boolean = false) {
     val type = runCatching { EventType.valueOf(e.type) }.getOrDefault(EventType.UNKNOWN)
-    val (fg, bg) = when (type) {
-        EventType.FALL, EventType.SOS -> Tokens.Wrong to Tokens.WrongBg
-        EventType.CANCELLED, EventType.CHECKIN, EventType.ON -> Tokens.Correct to Tokens.CorrectBg
-        else -> Tokens.Muted to Tokens.Border
-    }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Pill(type.label, fg, bg)
+            StatusChip(eventChipText(type), eventTone(type))
             Spacer(Modifier.size(10.dp))
             Text(
-                SimpleDateFormat("d MMM HH:mm", INDONESIAN).format(Date(e.occurredAt)),
-                color = AppTheme.extra.muted,
-                style = MaterialTheme.typography.bodySmall,
+                SimpleDateFormat("d MMM, HH.mm", INDONESIAN).format(Date(e.occurredAt)),
+                color = Tokens.Muted,
+                style = Type.Caption,
             )
         }
-        Spacer(Modifier.size(4.dp))
-        Text(e.message, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.size(6.dp))
+        Text(e.message, style = Type.Body, color = Tokens.Soft)
         if (e.ackedBy != null) {
-            Text("Dilihat oleh ${e.ackedBy} ${e.ackedAt?.let { relativeTime(it) } ?: ""}", color = Tokens.Correct, style = MaterialTheme.typography.bodySmall)
+            Text("Ditangani oleh ${e.ackedBy} ${e.ackedAt?.let { relativeTime(it) } ?: ""}", color = Tokens.Ok, style = Type.Caption)
         }
         if (full) {
             if (e.receivedAt - e.occurredAt > 60_000) {
-                Text("Diterima ${relativeTime(e.receivedAt)} (terkirim terlambat)", color = AppTheme.extra.muted, style = MaterialTheme.typography.bodySmall)
+                Text("Diterima ${relativeTime(e.receivedAt)} (terkirim terlambat)", color = Tokens.Muted, style = Type.Caption)
             }
         }
     }
