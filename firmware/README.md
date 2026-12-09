@@ -38,14 +38,17 @@ The sketch also builds for a classic ESP32 DevKit (ESP32-WROOM-32): pick the boa
 
 | MPU6050 | DevKit | Other parts (optional) | DevKit |
 |---|---|---|---|
-| VCC | 3V3 | Button to GND | D33 |
-| GND | GND | Motor transistor | D26 |
-| SDA | D4 | Battery divider | D34 |
-| SCL | D5 | | |
-| INT | D2 | | |
+| VCC | 3V3 | Button to GND (10k pull-up to 3V3) | D4 |
+| GND | GND | Motor transistor (or LED + resistor) | D18 |
+| SDA | D21 | Battery divider | D34 |
+| SCL | D22 | | |
+| INT | D19 | | |
+| AD0 | GND | | |
 
-`PROTOTYPE_NO_BATTERY` is on for the DevKit build, so an empty D34 doesn't read as a flat battery; set it to 0 in `config.h` if you wire a divider there. The XIAO build always reads its real battery. If an upload won't start, unplug INT
-from D2 (GPIO2 must be low at boot) or hold BOOT while it connects.
+INT on D19 isn't an RTC GPIO, so in Idle only the button wakes the chip, not motion. Move INT
+to D32 or D27 (and `PIN_MPU_INT` in `config.h`) if you need motion wake.
+
+`PROTOTYPE_NO_BATTERY` is on for the DevKit build, so an empty D34 doesn't read as a flat battery; set it to 0 in `config.h` if you wire a divider there. The XIAO build always reads its real battery. If an upload won't start, hold BOOT while it connects.
 
 ### DevKit with a 0.96" I2C OLED (`fall_bracelet_oled/`)
 
@@ -57,8 +60,8 @@ the shared files need making in both folders.
 |---|---|
 | VCC | 3V3 |
 | GND | GND |
-| SDA | D4 (with the MPU6050's SDA) |
-| SCL | D5 (with the MPU6050's SCL) |
+| SDA | D21 (with the MPU6050's SDA) |
+| SCL | D22 (with the MPU6050's SCL) |
 
 It needs the **Adafruit SSD1306** and **Adafruit GFX** libraries as well.
 

@@ -18,7 +18,7 @@ app unchanged.
 ## Dependencies
 
 Everything the main sketch needs, plus **Adafruit SSD1306** and **Adafruit GFX**. The OLED
-shares SDA/SCL (D4/D5) with the MPU6050.
+shares SDA/SCL (D21/D22 on the DevKit) with the MPU6050.
 
 ## Usage notes
 

@@ -353,7 +353,7 @@ void setup() {
   }
 
   sensorOk = sensor::begin();
-  if (!sensorOk) Serial.println("MPU6050 not found — check wiring on D4/D5");
+  if (!sensorOk) Serial.printf("MPU6050 not found — check wiring on SDA GPIO%d / SCL GPIO%d\n", PIN_SDA, PIN_SCL);
   ble::begin();
   button::begin(/*ignoreUntilReleased=*/true);
   publishConfig();

@@ -21,12 +21,14 @@
 // ESP32 DevKit V1 / DevKitC (ESP32-WROOM-32), board "ESP32 Dev Module", for prototyping.
 // The silkscreen "Dx" means GPIOx. Never use GPIO6–11 (flash). The button and INT must be RTC
 // GPIOs (0, 2, 4, 12–15, 25–27, 32–39) to wake from deep sleep.
+// Matches the breadboard build (830-point board, DevKit V1 30-pin).
 #define PIN_VBAT     34   // D34, ADC1 (ADC2 pins misread while the radio is on)
-#define PIN_BUTTON   33   // D33, to GND
-#define PIN_MPU_INT  2    // D2, MPU6050 INT, active high (also drives the blue LED)
-#define PIN_MOTOR    26   // D26, motor driver transistor
-#define PIN_SDA      4    // D4
-#define PIN_SCL      5    // D5
+#define PIN_BUTTON   4    // D4, SW2 to GND, 10k pull-up R4 to 3V3
+#define PIN_MPU_INT  19   // D19, MPU6050 INT, active high. Not an RTC GPIO, so motion can't wake
+                          // the chip from Idle (only the button can). Use D32/D27 to restore that.
+#define PIN_MOTOR    18   // D18, motor driver transistor (blue LED D2 + R5 on the breadboard)
+#define PIN_SDA      21   // D21
+#define PIN_SCL      22   // D22
 #else
 #error "Pins are only defined for the XIAO ESP32-C3 and the classic ESP32 DevKit"
 #endif

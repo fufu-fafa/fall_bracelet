@@ -1,6 +1,6 @@
 // Fall-detection bracelet firmware — template, with a status display.
 // Copy of fall_bracelet/ plus display.* and the calls to it.
-// Board: ESP32 DevKit · Sensor: MPU6050 and 0.96" SSD1306 OLED on I2C (D4/D5) · Alerts: BLE to
+// Board: ESP32 DevKit · Sensor: MPU6050 and 0.96" SSD1306 OLED on I2C · Alerts: BLE to
 // the phone app.
 //
 // Main loop: read the accelerometer FIFO -> run the three-phase detector -> handle the button
@@ -381,8 +381,8 @@ void setup() {
   }
 
   sensorOk = sensor::begin();
-  if (!sensorOk) Serial.println("MPU6050 not found — check wiring on D4/D5");
-  if (!display::begin()) Serial.println("OLED not found — check wiring on D4/D5 and OLED_ADDR");
+  if (!sensorOk) Serial.printf("MPU6050 not found — check wiring on SDA GPIO%d / SCL GPIO%d\n", PIN_SDA, PIN_SCL);
+  if (!display::begin()) Serial.printf("OLED not found — check wiring on SDA GPIO%d / SCL GPIO%d and OLED_ADDR\n", PIN_SDA, PIN_SCL);
   ble::begin();
   button::begin(/*ignoreUntilReleased=*/true);
   publishConfig();
