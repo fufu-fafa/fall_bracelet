@@ -59,6 +59,8 @@ db.exec(`
     updated_at INTEGER NOT NULL);
   PRAGMA foreign_keys = ON;
 `);
+// Added after the first release: the emergency profile caregivers read to 119 (JSON, set by the wearer phone).
+try { db.exec('ALTER TABLE wearers ADD COLUMN profile TEXT'); } catch { /* already there */ }
 // Identifies this relay across address changes (e.g. a new hotspot), so phones keep their links.
 db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('relay_id', ?)").run(crypto.randomBytes(8).toString('hex'));
 const RELAY_ID = db.prepare("SELECT value FROM meta WHERE key = 'relay_id'").get().value;
@@ -72,6 +74,8 @@ const q = {
   caregiverByToken: db.prepare('SELECT * FROM caregivers WHERE token_hash = ?'),
   addWearer: db.prepare('INSERT INTO wearers (name, token_hash, created_at) VALUES (?, ?, ?)'),
   renameWearer: db.prepare('UPDATE wearers SET name = ? WHERE id = ?'),
+  setProfile: db.prepare('UPDATE wearers SET profile = ? WHERE id = ?'),
+  wearerById: db.prepare('SELECT * FROM wearers WHERE id = ?'),
   addCaregiver: db.prepare('INSERT INTO caregivers (name, token_hash, created_at) VALUES (?, ?, ?)'),
   addInvite: db.prepare('INSERT INTO invites (code, wearer_id, expires_at) VALUES (?, ?, ?)'),
   takeInvite: db.prepare('DELETE FROM invites WHERE code = ? AND expires_at > ? RETURNING wearer_id'),
@@ -134,10 +138,16 @@ const eventJson = (e) => ({
   ackedBy: e.acked_by, ackedAt: e.acked_at, alarm: ALARM_TYPES.has(e.type), escalations: e.escalations,
 });
 
+/** The stored emergency profile, or null when the wearer phone hasn't sent one. */
+const profileOf = (w) => (w?.profile ? JSON.parse(w.profile) : null);
+
 const wearerJson = (w) => ({
   id: w.id, name: w.name, lastHeartbeat: w.last_heartbeat, offline: !!w.offline,
-  status: w.status ? JSON.parse(w.status) : null,
+  status: w.status ? JSON.parse(w.status) : null, profile: profileOf(w),
 });
+
+/** What a caregiver needs with an alarm: the wearer's name and emergency profile. */
+const alarmJson = (e, w, extra = {}) => ({ ...eventJson(e), wearerName: w?.name, profile: profileOf(w), ...extra });
 
 // --- HTTP -------------------------------------------------------------------------------------
 
@@ -177,6 +187,18 @@ function caregiverAuth(req) {
 const str = (v, max = 80) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const int = (v) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : null);
 
+/** The emergency profile as the wearer phone sends it, trimmed; null if none was sent. */
+function cleanProfile(p) {
+  if (!p || typeof p !== 'object') return null;
+  const year = int(p.birthYear);
+  return {
+    fullName: str(p.fullName),
+    birthYear: year && year >= 1900 && year <= new Date().getFullYear() ? year : null,
+    address: str(p.address, 200),
+    conditions: str(p.conditions, 200),
+  };
+}
+
 function newInviteCode(wearerId, expiresAt) {
   // 6 digits, easy to read out loud; retried on the rare clash.
   for (;;) {
@@ -205,13 +227,18 @@ const routes = {
     const name = str(b.name) || 'Pemakai';
     const token = newToken();
     const { lastInsertRowid } = q.addWearer.run(name, sha(token), now());
+    const profile = cleanProfile(b.profile);
+    if (profile) q.setProfile.run(JSON.stringify(profile), lastInsertRowid);
     return { wearerId: Number(lastInsertRowid), token };
   },
 
   'PUT /v1/wearers/me': async (req) => {
     const w = wearerAuth(req);
-    const name = str((await body(req)).name);
+    const b = await body(req);
+    const name = str(b.name);
     if (name) q.renameWearer.run(name, w.id);
+    const profile = cleanProfile(b.profile);
+    if (profile) q.setProfile.run(JSON.stringify(profile), w.id);
     return { ok: true };
   },
 
@@ -235,7 +262,7 @@ const routes = {
       caregiver = { id: Number(lastInsertRowid) };
     }
     q.link.run(row.wearer_id, caregiver.id, now());
-    const w = db.prepare('SELECT * FROM wearers WHERE id = ?').get(row.wearer_id);
+    const w = q.wearerById.get(row.wearer_id);
     return { caregiverId: caregiver.id, token, wearer: wearerJson(w) };
   },
 
@@ -269,7 +296,7 @@ const routes = {
     const r = q.insertEvent.run(w.id, device, seq, type, int(b.batteryPct), occurredAt, now(),
       Number(b.impactG) || 0, int(b.alarms24h), int(b.cancelled24h), str(b.message, 500));
     const e = q.eventByKey.get(w.id, device, seq);
-    if (r.changes) fanOut(w.id, 'event', { ...eventJson(e), wearerName: w.name }, e.id);
+    if (r.changes) fanOut(w.id, 'event', alarmJson(e, w), e.id);
     return { id: e.id, duplicate: !r.changes };
   },
 
@@ -279,6 +306,9 @@ const routes = {
     const b = await body(req);
     const status = JSON.stringify(b.status ?? {});
     q.heartbeat.run(now(), status, w.id);
+    // The profile rides along so an edit made while the relay was unreachable still arrives.
+    const profile = cleanProfile(b.profile);
+    if (profile) q.setProfile.run(JSON.stringify(profile), w.id);
     if (w.offline) fanOut(w.id, 'online', { wearerId: w.id, name: w.name });
     fanOut(w.id, 'status', { wearerId: w.id, status: JSON.parse(status), at: now() });
     return { acks: q.acksFor.all(w.id, int(b.acksSince) ?? 0), caregivers: q.caregiversOf.all(w.id).length };
@@ -317,9 +347,9 @@ const routes = {
     send(res, 'hello', { caregiverId: c.id, wearers: q.wearersOf.all(c.id).map(wearerJson) });
     const lastId = int(req.headers['last-event-id']);
     if (lastId != null) {
-      const names = new Map(q.wearersOf.all(c.id).map((w) => [w.id, w.name]));
+      const linked = new Map(q.wearersOf.all(c.id).map((w) => [w.id, w]));
       for (const e of q.eventsSince.all(c.id, lastId, now() - REPLAY_WINDOW_MS)) {
-        send(res, 'event', { ...eventJson(e), wearerName: names.get(e.wearer_id), replay: true }, e.id);
+        send(res, 'event', alarmJson(e, linked.get(e.wearer_id), { replay: true }), e.id);
       }
     }
     if (!streams.has(c.id)) streams.set(c.id, new Set());
@@ -387,8 +417,7 @@ setInterval(() => {
   }
   for (const e of q.unacked.all(MAX_ESCALATIONS, now(), ESCALATE_AFTER_MS, now() - REPLAY_WINDOW_MS)) {
     q.escalate.run(e.id);
-    const w = db.prepare('SELECT name FROM wearers WHERE id = ?').get(e.wearer_id);
-    fanOut(e.wearer_id, 'event', { ...eventJson(q.eventById.get(e.id)), wearerName: w?.name, escalated: true }, e.id);
+    fanOut(e.wearer_id, 'event', alarmJson(q.eventById.get(e.id), q.wearerById.get(e.wearer_id), { escalated: true }), e.id);
     console.log(`event ${e.id} escalated`);
   }
 }, 30_000).unref();

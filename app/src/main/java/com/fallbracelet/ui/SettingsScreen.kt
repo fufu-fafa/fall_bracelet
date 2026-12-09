@@ -37,6 +37,8 @@ import com.fallbracelet.ble.BraceletConfig
 import com.fallbracelet.ble.Command
 import com.fallbracelet.ble.LinkState
 import com.fallbracelet.data.AppMode
+import com.fallbracelet.data.WearerProfile
+import java.util.Calendar
 import com.fallbracelet.ui.theme.AppTheme
 import com.fallbracelet.ui.theme.Mono
 import com.fallbracelet.ui.theme.Tokens
@@ -54,6 +56,8 @@ fun SettingsScreen(vm: AppViewModel) {
         ScreenTitle("Pengaturan", eyebrow = "Gelang dan keluarga")
         Column(Modifier.padding(horizontal = Tokens.Gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BraceletSettings(config, connected, saveResult, onSave = vm::saveConfig, onShown = vm::clearSaveResult)
+
+            ProfileCard(settings.profile, onSave = vm::setProfile)
 
             CaregiversCard(vm)
 
@@ -139,6 +143,55 @@ private fun BraceletSettings(
                 onShown()
             }
         }
+    }
+}
+
+/** The emergency details caregivers see on the alarm screen and read out to 119. */
+@Composable
+private fun ProfileCard(profile: WearerProfile, onSave: (WearerProfile) -> Unit) {
+    var fullName by remember(profile) { mutableStateOf(profile.fullName) }
+    var year by remember(profile) { mutableStateOf(profile.birthYear?.toString().orEmpty()) }
+    var address by remember(profile) { mutableStateOf(profile.address) }
+    var conditions by remember(profile) { mutableStateOf(profile.conditions) }
+    val thisYear = Calendar.getInstance().get(Calendar.YEAR)
+    val birthYear = year.toIntOrNull()?.takeIf { it in 1900..thisYear }
+    val yearInvalid = year.isNotEmpty() && birthYear == null
+    val edited = WearerProfile(fullName.trim(), birthYear, address.trim(), conditions.trim())
+
+    Card {
+        SectionLabel("Data darurat")
+        Text(
+            "Ditampilkan kepada pendamping saat alarm berbunyi, agar dapat dibacakan ke petugas 119.",
+            color = Tokens.Muted, style = Type.Caption,
+        )
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = fullName, onValueChange = { fullName = it.take(80) },
+                label = { Text("Nama lengkap") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = year, onValueChange = { year = it.filter(Char::isDigit).take(4) },
+                label = { Text("Tahun lahir") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                isError = yearInvalid,
+                supportingText = if (yearInvalid) ({ Text("Tahun antara 1900 dan $thisYear") }) else null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            OutlinedTextField(
+                value = address, onValueChange = { address = it.take(200) },
+                label = { Text("Alamat rumah") }, minLines = 2, modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = conditions, onValueChange = { conditions = it.take(200) },
+                label = { Text("Kondisi penyerta (mis. hipertensi, diabetes)") }, minLines = 2, modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        PrimaryButton(
+            onClick = { onSave(edited) },
+            enabled = !yearInvalid && edited != profile,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Simpan data darurat") }
     }
 }
 

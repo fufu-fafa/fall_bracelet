@@ -5,6 +5,7 @@ import com.fallbracelet.data.AppSettings
 import com.fallbracelet.data.EventEntity
 import com.fallbracelet.data.EventRelay
 import com.fallbracelet.data.SettingsRepository
+import com.fallbracelet.data.WearerProfile
 import org.json.JSONObject
 
 data class LinkedCaregiver(val id: Long, val name: String, val linkedAt: Long)
@@ -30,12 +31,18 @@ class WearerRelay(
     suspend fun ensureRegistered() {
         val s = current()
         if (s.relayUrl.isBlank() || s.wearerToken != null) return
-        val r = RelayClient(s.relayUrl, null).post("/v1/wearers", JSONObject().put("name", s.wearerName.ifBlank { "Pemakai" }))
+        val body = JSONObject().put("name", s.wearerName.ifBlank { "Pemakai" })
+        if (!s.profile.isEmpty) body.put("profile", s.profile.toJson())
+        val r = RelayClient(s.relayUrl, null).post("/v1/wearers", body)
         settings.setWearerToken(r.getString("token"))
     }
 
     suspend fun rename(name: String) {
         if (configured && name.isNotBlank()) client().put("/v1/wearers/me", JSONObject().put("name", name))
+    }
+
+    suspend fun setProfile(profile: WearerProfile) {
+        if (configured) client().put("/v1/wearers/me", JSONObject().put("profile", profile.toJson()))
     }
 
     override suspend fun upload(event: EventEntity): Boolean = runCatching {
@@ -55,13 +62,16 @@ class WearerRelay(
     }.isSuccess
 
     /** Tells caregivers this phone is alive; the reply has acknowledgements made since [acksSince]. */
-    suspend fun heartbeat(status: BraceletStatus?, braceletConnected: Boolean, acksSince: Long): HeartbeatReply {
+    suspend fun heartbeat(status: BraceletStatus?, braceletConnected: Boolean, acksSince: Long, profile: WearerProfile): HeartbeatReply {
         val st = JSONObject().put("braceletConnected", braceletConnected)
         if (status != null) {
             st.put("state", status.state.name).put("batteryPct", status.batteryPct)
                 .put("batteryMv", status.batteryMv).put("pendingEvents", status.pendingEvents)
         }
-        val r = client().post("/v1/heartbeat", JSONObject().put("status", st).put("acksSince", acksSince))
+        val body = JSONObject().put("status", st).put("acksSince", acksSince)
+        // Resent each time, so an edit made while the relay was unreachable still gets there.
+        if (!profile.isEmpty) body.put("profile", profile.toJson())
+        val r = client().post("/v1/heartbeat", body)
         val acks = r.getJSONArray("acks")
         return HeartbeatReply(
             acks = List(acks.length()) { i ->

@@ -9,6 +9,7 @@ import com.fallbracelet.ble.EventType
 import com.fallbracelet.data.AppMode
 import com.fallbracelet.data.AppSettings
 import com.fallbracelet.data.SettingsRepository
+import com.fallbracelet.data.WearerProfile
 import com.fallbracelet.relay.RelayClient
 import com.fallbracelet.relay.RelayDiscovery
 import com.fallbracelet.relay.RelayFinder
@@ -42,6 +43,8 @@ data class RemoteEvent(
     val message: String,
     val ackedBy: String?,
     val ackedAt: Long?,
+    /** How many times the relay has re-sent this alarm because nobody took it. */
+    val escalations: Int = 0,
 ) {
     companion object {
         fun from(o: JSONObject) = RemoteEvent(
@@ -54,6 +57,7 @@ data class RemoteEvent(
             message = o.optString("message"),
             ackedBy = o.optString("ackedBy").takeIf { it.isNotEmpty() && it != "null" },
             ackedAt = o.optLong("ackedAt").takeIf { it > 0 },
+            escalations = o.optInt("escalations"),
         )
     }
 }
@@ -68,6 +72,7 @@ data class WatchedWearer(
     val state: String?,
     val batteryPct: Int?,
     val events: List<RemoteEvent>,
+    val profile: WearerProfile? = null,
 ) {
     val lastCheckin get() = events.firstOrNull { it.type == EventType.CHECKIN }
     val lastEvent get() = events.firstOrNull()
@@ -85,6 +90,7 @@ data class WatchedWearer(
                 state = st?.optString("state")?.takeIf { it.isNotEmpty() },
                 batteryPct = st?.takeIf { it.has("batteryPct") }?.optInt("batteryPct"),
                 events = if (ev == null) emptyList() else List(ev.length()) { RemoteEvent.from(ev.getJSONObject(it)) },
+                profile = WearerProfile.from(o.optJSONObject("profile")),
             )
         }
     }
@@ -192,10 +198,14 @@ class CaregiverManager(
                     message = data["message"].orEmpty(),
                     ackedBy = null,
                     ackedAt = null,
+                    escalations = data["escalations"]?.toIntOrNull() ?: 0,
                 )
-                onEvent(e, data["wearerName"].orEmpty(), data["escalated"] == "1", data["escalations"]?.toIntOrNull() ?: 0)
+                onEvent(e, data["wearerName"].orEmpty(), data["escalated"] == "1", WearerProfile.from(data))
             }
-            "ack" -> data["eventId"]?.toLongOrNull()?.let { alerts.cancelCaregiverAlarm(it) }
+            "ack" -> data["eventId"]?.toLongOrNull()?.let {
+                alerts.cancelCaregiverAlarm(it)
+                markAcked(it, data["by"].orEmpty(), System.currentTimeMillis())
+            }
             "offline" -> data["wearerId"]?.toLongOrNull()?.let { alerts.notifyWearerOffline(it, data["name"].orEmpty()) }
             "online" -> data["wearerId"]?.toLongOrNull()?.let { alerts.clearWearerOffline(it) }
         }
@@ -296,7 +306,7 @@ class CaregiverManager(
 
     private suspend fun dispatch(type: String, d: JSONObject, id: Long?) {
         when (type) {
-            "event" -> onEvent(RemoteEvent.from(d), d.optString("wearerName"), d.optBoolean("escalated"), d.optInt("escalations"))
+            "event" -> onEvent(RemoteEvent.from(d), d.optString("wearerName"), d.optBoolean("escalated"), WearerProfile.from(d.optJSONObject("profile")))
             "status" -> _wearers.update { list ->
                 list.map {
                     if (it.id != d.getLong("wearerId")) it else {
@@ -321,13 +331,7 @@ class CaregiverManager(
             }
             "ack" -> {
                 alerts.cancelCaregiverAlarm(d.getLong("eventId"))
-                _wearers.update { l ->
-                    l.map { w ->
-                        w.copy(events = w.events.map { e ->
-                            if (e.id == d.getLong("eventId")) e.copy(ackedBy = d.getString("by"), ackedAt = d.getLong("at")) else e
-                        })
-                    }
-                }
+                markAcked(d.getLong("eventId"), d.getString("by"), d.getLong("at"))
             }
             "unlinked", "hello" -> runCatching { refresh() }
         }
@@ -339,20 +343,28 @@ class CaregiverManager(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Unit>) = size > 200
     }
 
-    private fun onEvent(e: RemoteEvent, wearerName: String, escalated: Boolean, escalations: Int) {
+    private fun markAcked(eventId: Long, by: String, at: Long) = _wearers.update { l ->
+        l.map { w -> w.copy(events = w.events.map { e -> if (e.id == eventId) e.copy(ackedBy = by, ackedAt = at) else e }) }
+    }
+
+    /** One event from the stream or the dashboard, for the alarm screen to follow (who took it, resends). */
+    fun event(eventId: Long): RemoteEvent? = _wearers.value.firstNotNullOfOrNull { w -> w.events.firstOrNull { it.id == eventId } }
+
+    private fun onEvent(e: RemoteEvent, wearerName: String, escalated: Boolean, profile: WearerProfile?) {
         _wearers.update { l ->
             l.map { w ->
                 if (w.id != e.wearerId) w else w.copy(
                     events = (listOf(e) + w.events.filter { it.id != e.id })
                         .sortedWith(compareByDescending<RemoteEvent> { it.occurredAt }.thenByDescending { it.id }),
                     batteryPct = if (e.batteryPct > 0) e.batteryPct else w.batteryPct,
+                    profile = profile ?: w.profile,
                 )
             }
         }
         if (e.ackedAt != null) return
-        synchronized(alerted) { if (alerted.put("${e.id}:$escalations", Unit) != null) return }
+        synchronized(alerted) { if (alerted.put("${e.id}:${e.escalations}", Unit) != null) return }
         when (AlertRules.caregiverAlert(e.type)) {
-            CaregiverAlert.ALARM -> alerts.caregiverAlarm(e, wearerName, escalated)
+            CaregiverAlert.ALARM -> alerts.caregiverAlarm(e, wearerName, escalated, profile ?: _wearers.value.firstOrNull { it.id == e.wearerId }?.profile)
             CaregiverAlert.RING_ONCE -> alerts.caregiverTest(e, wearerName)
             CaregiverAlert.NOTIFY -> alerts.caregiverInfo(e, wearerName)
             CaregiverAlert.HISTORY -> Unit

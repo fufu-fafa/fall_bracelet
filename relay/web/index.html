@@ -96,21 +96,29 @@
   .banner.warn { background: var(--warn-soft); border-color: rgba(242, 193, 78, .45); color: var(--warn); }
   .banner[hidden] { display: none; }
 
-  /* Full-screen alarm, the browser stand-in for the app's AlarmActivity. It does not animate. */
-  #alarm { position: fixed; inset: 0; background: var(--bg); border: 4px solid var(--bad); color: var(--text); display: none;
-           flex-direction: column; justify-content: center; padding: 32px 24px; z-index: 10; }
-  #alarm.on { display: flex; }
+  /* Full-screen alarm, the browser stand-in for the app's AlarmActivity (design system: AlarmScreen).
+     It does not animate. */
+  #alarm { position: fixed; inset: 0; background: var(--bg); border: 6px solid var(--bad); color: var(--text); display: none;
+           padding: 32px 24px; z-index: 10; overflow-y: auto; }
+  #alarm.on { display: block; }
   #alarm .inner { width: 100%; max-width: 520px; margin: 0 auto; }
-  #alarm .kicker { display: flex; align-items: center; gap: 8px; color: var(--bad); text-transform: uppercase;
-                   letter-spacing: .14em; font-size: 14px; font-weight: 600; }
-  #alarm .kicker svg { width: 22px; height: 22px; }
-  #alarm h2 { font-size: 40px; line-height: .95; letter-spacing: -.02em; margin: 16px 0; }
+  #alarm .kicker { display: flex; align-items: center; gap: 10px; color: var(--bad); text-transform: uppercase;
+                   letter-spacing: .14em; font-size: 12px; font-weight: 600; }
+  #alarm .kicker::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; }
+  #alarm h2 { font-size: 40px; line-height: .95; letter-spacing: -.02em; margin: 12px 0; color: var(--bad); }
   #alarm p { font-size: 18px; margin: 0 0 8px; color: var(--soft); }
   #alarm .more { color: var(--muted); font-size: 14px; }
+  #alarm .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  #alarm .meta span { border: 1px solid var(--bad); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; color: var(--text); }
+  #alarm .banner.ok { background: var(--ok-soft); border-color: rgba(63, 185, 80, .45); color: var(--ok); margin: 20px 0 0; }
   #alarm button, #alarm .btn { font-size: 18px; min-height: var(--touch-elder); margin-top: 12px; border: 0; }
-  #alarm #ackBtn { background: var(--accent); color: var(--on-accent); margin-top: 28px; }
+  #alarm #ackBtn { background: var(--text); color: var(--bg); margin-top: 24px; }
   #alarm .call { background: var(--bad); color: var(--on-accent); }
-  #alarm .call svg { width: 22px; height: 22px; }
+  #alarm button svg, #alarm .btn svg { width: 22px; height: 22px; }
+  #alarm .summary { margin: 24px 0 0; }
+  #alarm dl { display: grid; grid-template-columns: 96px 1fr; gap: 10px 8px; margin: 0; }
+  #alarm dt { color: var(--muted); }
+  #alarm dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -158,14 +166,24 @@
 
 <div id="alarm" role="alertdialog" aria-live="assertive" aria-labelledby="alarmTitle">
   <div class="inner">
-    <div class="kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span id="alarmKicker">FALL</span></div>
+    <div class="kicker" id="alarmKicker">Peringatan</div>
     <h2 id="alarmTitle"></h2>
     <p id="alarmMsg"></p>
+    <div class="meta" id="alarmMeta"></div>
     <p class="more" id="alarmMore"></p>
-    <p class="more">Peringatan dikirim ulang tiap 2 menit hingga ada yang menanggapi.</p>
+    <p class="more" id="alarmResend">Peringatan dikirim ulang tiap 2 menit hingga ada yang menanggapi.</p>
+    <div class="banner ok" id="alarmTaken" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+      <div class="grow"><div class="t" id="alarmTakenBy"></div><div class="b">Peringatan tidak lagi dikirim ulang.</div></div>
+    </div>
     <p class="more" id="alarmMute" hidden>Suara nonaktif. Ketuk di mana saja di luar tombol untuk mengaktifkannya.</p>
-    <button id="ackBtn">Saya tangani</button>
+    <button id="ackBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span id="ackLabel">Saya tangani</span></button>
     <a class="btn call" href="tel:119"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Telepon 119</a>
+    <div class="card summary">
+      <p class="eyebrow" style="color:var(--muted)">Untuk petugas 119</p>
+      <dl id="alarmSummary"></dl>
+      <p class="muted small" id="alarmNoProfile" style="margin:12px 0 0" hidden>Alamat dan kondisi belum diisi. Isi "Data darurat" di Pengaturan pada ponsel pemakai.</p>
+    </div>
   </div>
 </div>
 
@@ -277,7 +295,8 @@ function onMessage(type, d) {
       break;
     case 'ack':
       if (w) { const e = w.events.find((x) => x.id === d.eventId); if (e) Object.assign(e, { ackedBy: d.by, ackedAt: d.at }); }
-      ringing = ringing.filter((e) => e.id !== d.eventId);
+      // The alarm on screen stays, quiet, with "Sudah ditangani oleh …" until closed; others just go.
+      ringing = ringing.filter((e, i) => e.id !== d.eventId || (i === 0 && Object.assign(e, { ackedBy: d.by, ackedAt: d.at })));
       updateAlarm();
       break;
     case 'unlinked': wearers.delete(d.wearerId); ringing = ringing.filter((e) => e.wearerId !== d.wearerId); updateAlarm(); break;
@@ -291,6 +310,7 @@ function maybeRing(e) {
   if (!ALARMS.has(e.type) || e.ackedAt || Date.now() - e.occurredAt > RING_WINDOW_MS) return;
   const known = ringing.find((x) => x.id === e.id);
   if (known) { if (e.escalated) Object.assign(known, e); return; }
+  if (ringing[0]?.ackedBy) ringing.shift(); // a new alarm replaces one someone else already took
   ringing.push(e);
   notify(`${e.type} · ${e.wearerName}`, e.message || 'Buka halaman ini dan tekan Saya tangani.', 'event-' + e.id);
   updateAlarm();
@@ -300,23 +320,48 @@ function updateAlarm() {
   const e = ringing[0];
   $('alarm').classList.toggle('on', !!e);
   if (!e) { siren.stop(); document.title = 'FallSafe Pendamping'; return; }
-  $('alarmKicker').textContent = `${e.type === 'SOS' ? 'SOS' : 'FALL'} · ${time(e.occurredAt)}`;
+  const type = e.type === 'SOS' ? 'SOS' : 'FALL';
+  const p = e.profile || wearers.get(e.wearerId)?.profile || null;
+  const hasProfile = p && (p.fullName || p.birthYear || p.address || p.conditions);
+  const taken = e.ackedBy || null;
+  $('alarmKicker').textContent = 'Peringatan' + (e.escalations > 0 ? ` · dikirim ulang ke-${e.escalations}` : '');
   $('alarmTitle').textContent = e.type === 'SOS' ? `${e.wearerName} menekan SOS` : `${e.wearerName} jatuh`;
   $('alarmMsg').textContent = e.message || '';
+  $('alarmMeta').replaceChildren(...[type, ago(e.occurredAt), taken ? `Ditangani ${taken}` : 'Belum ada yang menangani']
+    .map((t) => Object.assign(document.createElement('span'), { textContent: t })));
+  $('alarmResend').hidden = !!taken;
+  $('alarmTaken').hidden = !taken;
+  $('alarmTakenBy').textContent = taken ? `Sudah ditangani oleh ${taken}` : '';
+  const name = p?.fullName || e.wearerName;
+  const age = p?.birthYear ? new Date().getFullYear() - p.birthYear : null;
+  const rows = [
+    ['Nama', age ? `${name}, ${age} th` : name],
+    ['Alamat', p?.address],
+    ['Kejadian', `${type} · ${time(e.occurredAt)}`],
+    ['Kondisi', p?.conditions],
+    ['Ditangani', taken || 'Belum ada'],
+  ].filter(([, v]) => v);
+  $('alarmSummary').replaceChildren(...rows.flatMap(([k, v]) => [
+    Object.assign(document.createElement('dt'), { textContent: k }),
+    Object.assign(document.createElement('dd'), { textContent: v }),
+  ]));
+  $('alarmNoProfile').hidden = !!hasProfile;
   $('alarmMore').textContent = [
     e.impactG ? `Benturan ${Number(e.impactG).toFixed(1)} g` : '',
     e.batteryPct != null ? `baterai gelang ${e.batteryPct}%` : '',
     ringing.length > 1 ? `${ringing.length - 1} lainnya menunggu` : '',
   ].filter(Boolean).join(' · ');
-  $('alarmMute').hidden = siren.ready;
+  $('alarmMute').hidden = siren.ready || !!taken;
   $('ackBtn').disabled = false;
-  $('ackBtn').textContent = 'Saya tangani';
+  $('ackLabel').textContent = taken ? 'Tutup' : 'Saya tangani';
   document.title = `${e.type} · ${e.wearerName}`;
-  siren.start();
+  if (taken) siren.stop(); else siren.start();
 }
 
 async function acknowledge(id, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = 'Mengirim…'; }
+  const label = btn?.querySelector('span') || btn;
+  if (ringing[0]?.id === id && ringing[0].ackedBy) { ringing.shift(); updateAlarm(); return; } // "Tutup"
+  if (btn) { btn.disabled = true; label.textContent = 'Mengirim…'; }
   try {
     await api('POST', `/v1/events/${id}/ack`);
     ringing = ringing.filter((e) => e.id !== id);
@@ -327,7 +372,7 @@ async function acknowledge(id, btn) {
     updateAlarm();
     render();
   } catch (err) {
-    if (btn) { btn.disabled = false; btn.textContent = `Coba lagi (${err.message})`; }
+    if (btn) { btn.disabled = false; label.textContent = `Coba lagi (${err.message})`; }
   }
 }
 
@@ -525,7 +570,7 @@ $('wearers').addEventListener('click', (e) => {
 // Any tap on the page also unlocks audio, so a reload followed by a tap is enough.
 document.addEventListener('pointerdown', () => { if (token && !siren.ready) enableSound(); }, { once: false });
 
-setInterval(() => { if (token && !ringing.length) render(); }, 30_000); // keep "x min ago" fresh
+setInterval(() => { if (token) ringing.length ? updateAlarm() : render(); }, 30_000); // keep "x min ago" fresh
 render();
 if (token) stream();
 </script>

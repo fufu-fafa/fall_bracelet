@@ -54,6 +54,9 @@ export function pushPayload(type, data) {
           kind: 'event', id: data.id, wearerId: data.wearerId, wearerName: data.wearerName, type: data.type,
           batteryPct: data.batteryPct, occurredAt: data.occurredAt, impactG: data.impactG, message: data.message,
           escalated: data.escalated ? 1 : 0, escalations: data.escalations,
+          // Flattened: FCM data values are strings. Well under the 4 KB payload limit.
+          fullName: data.profile?.fullName, birthYear: data.profile?.birthYear,
+          address: data.profile?.address, conditions: data.profile?.conditions,
         }),
       };
     case 'offline':

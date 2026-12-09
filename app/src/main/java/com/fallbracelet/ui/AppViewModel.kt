@@ -8,6 +8,7 @@ import com.fallbracelet.ble.BraceletConfig
 import com.fallbracelet.ble.Command
 import com.fallbracelet.ble.FoundDevice
 import com.fallbracelet.data.AppMode
+import com.fallbracelet.data.WearerProfile
 import com.fallbracelet.caregiver
 import com.fallbracelet.relay.Invite
 import com.fallbracelet.relay.RelayDiscovery
@@ -96,6 +97,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // --- Phone settings ------------------------------------------------------------------
 
     fun setMode(mode: AppMode) = viewModelScope.launch { m.setMode(mode) }
+
+    fun setProfile(p: WearerProfile) = viewModelScope.launch { m.settings.setProfile(p) }
 
     // --- Relay, wearer side --------------------------------------------------------------
 

@@ -101,6 +101,10 @@ class BraceletManager(
             // A new wearer name on the bracelet is the name caregivers see.
             appSettings.map { it.wearerName }.distinctUntilChanged().collect { runCatching { relay.rename(it) } }
         }
+        scope.launch {
+            // An edited emergency profile goes up at once; heartbeats resend it if this fails.
+            appSettings.map { it.profile }.distinctUntilChanged().collect { runCatching { relay.setProfile(it) } }
+        }
     }
 
     /** Register once, then upload queued events every minute and heartbeat every 5 min (APP-4, APP-11). */
@@ -145,7 +149,7 @@ class BraceletManager(
 
     private suspend fun heartbeat() {
         val s = appSettings.value
-        val reply = relay.heartbeat(connection.status.value, connection.link.value == LinkState.CONNECTED, s.acksSince)
+        val reply = relay.heartbeat(connection.status.value, connection.link.value == LinkState.CONNECTED, s.acksSince, s.profile)
         for (a in reply.acks) db.events().setAck(a.deviceAddress, a.seq, a.by, a.at)
         reply.acks.maxOfOrNull { it.at }?.let { settings.setAcksSince(it) }
         _caregiverCount.value = reply.caregivers

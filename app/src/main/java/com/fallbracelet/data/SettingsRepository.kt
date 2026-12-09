@@ -38,6 +38,8 @@ data class AppSettings(
     val acksSince: Long = 0,
     /** Last caregiver stream event id, so a reconnect replays what was missed. */
     val lastStreamEventId: Long = 0,
+    /** Wearer mode: the emergency details caregivers see on the alarm screen. */
+    val profile: WearerProfile = WearerProfile(),
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -60,6 +62,10 @@ class SettingsRepository(private val context: Context) {
         val caregiverName = stringPreferencesKey("caregiver_name")
         val acksSince = longPreferencesKey("acks_since")
         val lastStreamEventId = longPreferencesKey("last_stream_event_id")
+        val fullName = stringPreferencesKey("profile_full_name")
+        val birthYear = intPreferencesKey("profile_birth_year")
+        val homeAddress = stringPreferencesKey("profile_address")
+        val conditions = stringPreferencesKey("profile_conditions")
 
         // Left behind by the SMS build; removed on the next write.
         val oldCaregivers = stringPreferencesKey("caregivers")
@@ -85,6 +91,12 @@ class SettingsRepository(private val context: Context) {
             caregiverName = p[Keys.caregiverName] ?: "",
             acksSince = p[Keys.acksSince] ?: 0,
             lastStreamEventId = p[Keys.lastStreamEventId] ?: 0,
+            profile = WearerProfile(
+                fullName = p[Keys.fullName] ?: "",
+                birthYear = p[Keys.birthYear],
+                address = p[Keys.homeAddress] ?: "",
+                conditions = p[Keys.conditions] ?: "",
+            ),
         )
     }
 
@@ -96,6 +108,12 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setWearerName(name: String) = edit { it[Keys.wearer] = name }
+    suspend fun setProfile(p: WearerProfile) = edit {
+        it[Keys.fullName] = p.fullName
+        if (p.birthYear != null) it[Keys.birthYear] = p.birthYear else it.remove(Keys.birthYear)
+        it[Keys.homeAddress] = p.address
+        it[Keys.conditions] = p.conditions
+    }
     suspend fun setOfflineAlertMin(min: Int) = edit { it[Keys.offline] = min }
     suspend fun setLastSeen(at: Long) = edit { it[Keys.lastSeen] = at }
 

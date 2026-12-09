@@ -62,6 +62,9 @@ try {
 
   const w = (await api('POST', '/v1/wearers', null, { name: 'Grandma' })).json;
   assert.ok(w.token);
+  await api('PUT', '/v1/wearers/me', w.token, {
+    profile: { fullName: 'Sari Wulandari', birthYear: 1948, address: 'Jl. Contoh 12', conditions: 'Hipertensi', extra: 'x' },
+  });
 
   assert.equal((await api('POST', '/v1/link', null, { code: '000000', name: 'X' })).status, 404, 'bad code refused');
   const invite = (await api('POST', '/v1/invites', w.token)).json;
@@ -83,6 +86,9 @@ try {
   assert.equal(events.length, 1, 'caregiver alarmed once, not twice');
   assert.equal(events[0].data.alarm, true);
   assert.equal(events[0].data.wearerName, 'Grandma');
+  assert.deepEqual(events[0].data.profile,
+    { fullName: 'Sari Wulandari', birthYear: 1948, address: 'Jl. Contoh 12', conditions: 'Hipertensi' }, 'alarm carries the profile');
+  assert.equal(events[0].data.escalations, 0);
   assert.ok(s.got.some((m) => m.type === 'status'));
 
   await api('POST', `/v1/events/${first.id}/ack`, c.token);
@@ -101,6 +107,7 @@ try {
 
   const dash = (await api('GET', '/v1/dashboard', c.token)).json;
   assert.equal(dash.wearers[0].events.length, 2);
+  assert.equal(dash.wearers[0].profile.address, 'Jl. Contoh 12', 'dashboard carries the profile');
   assert.equal(dash.wearers[0].events.find((e) => e.id === first.id).ackedBy, 'Sara');
 
   await api('DELETE', `/v1/caregivers/${c.caregiverId}`, w.token);

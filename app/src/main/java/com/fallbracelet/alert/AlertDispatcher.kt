@@ -21,6 +21,7 @@ import com.fallbracelet.ble.EventType
 import com.fallbracelet.caregiver.AckReceiver
 import com.fallbracelet.caregiver.AlarmActivity
 import com.fallbracelet.caregiver.RemoteEvent
+import com.fallbracelet.data.WearerProfile
 import com.fallbracelet.ui.MainActivity
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -106,10 +107,10 @@ class AlertDispatcher(private val context: Context) {
     // --- Caregiver mode ------------------------------------------------------------------
 
     /** FALL or SOS from a wearer: full-screen, rings until acknowledged (APP-15). */
-    fun caregiverAlarm(e: RemoteEvent, wearer: String, escalated: Boolean) {
+    fun caregiverAlarm(e: RemoteEvent, wearer: String, escalated: Boolean, profile: WearerProfile? = null) {
         val title = (if (e.type == EventType.FALL) "Jatuh terdeteksi" else "SOS") + " — ${wearer.ifBlank { "Pemakai" }}"
         val text = (if (escalated) "Masih belum dikonfirmasi. " else "") + e.message
-        val open = alarmScreen(e, wearer)
+        val open = alarmScreen(e, wearer, profile)
         val n = NotificationCompat.Builder(context, CH_ALARM)
             .setSmallIcon(R.drawable.ic_stat_bracelet)
             .setContentTitle(title)
@@ -125,7 +126,7 @@ class AlertDispatcher(private val context: Context) {
         n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // keep ringing until acknowledged
         post(alarmId(e.id), n)
         // With the app on screen Android shows a banner instead of the full-screen alarm; open it ourselves.
-        if (appInForeground()) runCatching { context.startActivity(AlarmActivity.intent(context, e, wearer)) }
+        if (appInForeground()) runCatching { context.startActivity(AlarmActivity.intent(context, e, wearer, profile)) }
     }
 
     /** TEST rings once, labelled as a test. */
@@ -178,9 +179,9 @@ class AlertDispatcher(private val context: Context) {
 
     private fun alarmId(eventId: Long) = ALARM_BASE + (eventId % 100_000).toInt()
 
-    private fun alarmScreen(e: RemoteEvent, wearer: String): PendingIntent = PendingIntent.getActivity(
+    private fun alarmScreen(e: RemoteEvent, wearer: String, profile: WearerProfile?): PendingIntent = PendingIntent.getActivity(
         context, alarmId(e.id),
-        AlarmActivity.intent(context, e, wearer),
+        AlarmActivity.intent(context, e, wearer, profile),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
